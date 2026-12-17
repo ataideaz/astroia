@@ -51,6 +51,17 @@ button:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .hint{color:var(--mute);font-size:14px;margin:0}
 .task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.task b{font-size:13px}.task p{margin:4px 0 0}
+.busy{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.busy[hidden]{display:none}
+.spin{grid-row:span 2;width:40px;height:40px;border-radius:50%;border:4px solid var(--line);border-top-color:#2bb673;border-right-color:#2bb673}
+.bzt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.bzt b{font-weight:600}.bzt span{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;width:3%;background:#2bb673;border-radius:99px;transition:width .5s}
+.track::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff66,transparent);transform:translateX(-100%)}
+.busy.done .spin{border-color:#2bb673}
+.busy.done .track::after{display:none}
+.spinb{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin,.spinb{animation:rot .8s linear infinite}.busy.done .spin{animation:none}.track::after{animation:shim 1.4s ease-in-out infinite}@keyframes rot{to{transform:rotate(360deg)}}@keyframes shim{to{transform:translateX(100%)}}}
 .ctxb{align-self:flex-start;background:transparent;border:1px dashed var(--line);font-weight:500}
 .steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
 .steps li{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
@@ -153,6 +164,11 @@ button:disabled{opacity:.5;cursor:default}
       <button id="bParar" hidden>Parar</button>
       <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" id="busca" style="width:auto"> Pesquisar na web</label>
     </div>
+    <div class="busy" id="busy" hidden>
+      <div class="spin" aria-hidden="true"></div>
+      <div class="bzt"><b id="bzT">Começando…</b><span id="bzS">0s</span></div>
+      <div class="track"><i id="bzBar"></i></div>
+    </div>
     <ul class="steps" id="steps"></ul>
     <div class="out" id="outWrap" hidden>
       <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 id="oTitle">Resultado</h3><div class="row"><button id="bCopiar">Copiar</button><button id="bNegocio" hidden>Criar negócio com esta ideia</button></div></div>
@@ -240,6 +256,7 @@ function open(m){
   $("busca").checked = !!m.busca && canSearch; $("busca").parentElement.hidden = !canSearch;
   $("steps").innerHTML = m.steps.length > 1 ? m.steps.map(s => `<li>${LABEL[s[0]]}</li>`).join("") : "";
   $("run").scrollTop = 0; $("pedido").focus({preventScroll:true});
+  if (!ctrl) { $("busy").hidden = true; $("bRodar").textContent = "Rodar"; }
 }
 document.addEventListener("click", e => {
   const f = e.target.closest("[data-f]"), a = e.target.closest("[data-a]");
@@ -273,11 +290,19 @@ async function go(){
   const extra = $("pedido").value.trim();
   const m = mode, web = $("busca").checked && canSearch;
   ctrl = new AbortController();
-  $("bRodar").disabled = true; $("bParar").hidden = false; $("outWrap").hidden = false; $("bNegocio").hidden = true; showSources([]);
+  $("bRodar").disabled = true; $("bRodar").innerHTML = '<span class="spinb"></span>Rodando…'; $("bParar").hidden = false; $("outWrap").hidden = false; $("bNegocio").hidden = true; showSources([]);
+  const n = m.steps.length, t0 = Date.now(); let stepI = 0, words = 0;
+  const bz = $("busy"); bz.hidden = false; bz.classList.remove("done");
+  const bar = () => { const frac = Math.min(.92, words / (n > 1 ? 700 : 1100)); $("bzBar").style.width = Math.max(3, ((stepI + frac) / n) * 100) + "%"; };
+  const stepName = () => n > 1 ? `Etapa ${stepI+1} de ${n} · ${LABEL[m.steps[stepI][0]]}` : LABEL[m.steps[0][0]];
+  const phase = () => $("bzT").textContent = words ? `${stepName()}: escrevendo… ${words} palavras` : `${stepName()}: ${web && SEARCH.has(m.steps[stepI][0]) ? "pesquisando e pensando…" : "pensando…"}`;
+  const tick = () => { const s = Math.round((Date.now() - t0) / 1000); $("bzS").textContent = s < 60 ? s + "s" : Math.floor(s/60) + "min " + (s%60) + "s"; };
+  const timer = setInterval(tick, 1000); tick(); phase(); bar();
   const prev = {}, parts = [], allSrc = [];
   try {
     for (let i = 0; i < m.steps.length; i++) {
       const [ag, tpl] = m.steps[i];
+      stepI = i; words = 0; phase(); bar();
       const lis = $("steps").children; if (lis[i]) lis[i].className = "on";
       $("oTitle").textContent = m.steps.length > 1 ? `Etapa ${i+1} de ${m.steps.length}: ${LABEL[ag]}` : LABEL[ag];
       const base = m.kind === "agent" ? "Faça a sua tarefa padrão (descrita nas suas instruções) para este negócio." : (m.key === "novo" && !extra ? "Não há ideia definida: faça a sua tarefa padrão (proponha 5 ideias que aproveitem os ativos do negócio, avalie e aprofunde a melhor)." : (extra || "o produto principal do briefing"));
@@ -287,10 +312,11 @@ async function go(){
       const prompt = `${HOUSE}\n\n=== SUAS INSTRUÇÕES (agente ${ag}) ===\n${AG[ag].body}${PAGE_NOTE}\n\n=== ${briefingText()}${ups ? "\n\n=== O QUE OS OUTROS AGENTES JÁ PRODUZIRAM PARA ESTE NEGÓCIO (use como base) ===\n" + ups : ""}\n\n=== TAREFA ===\n${task}`;
       const head = parts.join("\n\n---\n\n");
       const r = await sample(prompt, {signal:ctrl.signal, webSearch:web && SEARCH.has(ag), modelTier: ag==="validador-negocio"||ag==="estrategista-oferta" ? "complex" : "default",
-        onText:({text}) => { lastText = (head ? head + "\n\n---\n\n" : "") + `# ${LABEL[ag]}\n\n` + text; render(lastText); }});
+        onText:({text}) => { lastText = (head ? head + "\n\n---\n\n" : "") + `# ${LABEL[ag]}\n\n` + text; render(lastText); const w = (text.match(/\S+/g) || []).length; if (w !== words) { words = w; phase(); bar(); } }});
       prev[ag] = r.text; parts.push(`# ${LABEL[ag]}\n\n${r.text}`); (r.sources||[]).forEach(s => allSrc.push(s));
       lastText = parts.join("\n\n---\n\n"); render(lastText); showSources(allSrc);
       if (lis[i]) lis[i].className = "ok";
+      stepI = i + 1; words = 0; bar();
     }
     $("oTitle").textContent = "Resultado";
     lastRun = {tipo:m.kind, chave:m.key, titulo:m.t, pedido:(extra||"Tarefa padrão").slice(0,2000), texto:lastText, partes:Object.fromEntries(Object.entries(prev).map(([k,v]) => [k, v.slice(0,8000)])), fontes:allSrc.filter(s=>/^https?:/.test(s.url)).slice(0,30).map(s=>({url:s.url,title:String(s.title||"").slice(0,200)}))};
@@ -300,7 +326,13 @@ async function go(){
   } catch (err) {
     if (err?.text) { lastText += "\n\n" + err.text; render(lastText); }
     st(err?.name === "AbortError" || err?.code === "aborted" ? "Parado." : err?.code === "rate_limited" ? "Limite de uso atingido. Espere um pouco e tente de novo." : err?.code === "not_granted" ? "O painel não tem permissão para chamar o Claude. Aceite o pedido de permissão e tente de novo." : "Deu erro: " + (err?.message || err));
-  } finally { $("bRodar").disabled = false; $("bParar").hidden = true; ctrl = null; }
+  } finally {
+    clearInterval(timer); tick();
+    const ok = stepI >= n;
+    bz.classList.add("done"); $("bzBar").style.width = ok ? "100%" : $("bzBar").style.width;
+    $("bzT").textContent = ok ? "Pronto! Resultado salvo no histórico." : "Parou antes de terminar.";
+    $("bRodar").disabled = false; $("bRodar").textContent = "Rodar de novo"; $("bParar").hidden = true; ctrl = null;
+  }
 }
 $("bRodar").onclick = go;
 $("bParar").onclick = () => ctrl?.abort();
