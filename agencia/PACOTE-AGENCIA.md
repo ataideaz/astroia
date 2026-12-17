@@ -1,0 +1,906 @@
+# Pacote da Agência de Agentes — resumo da conversa e instalação
+
+_Gerado em 17/12/2026. Projeto: AstroIA (repositório ataideaz/astroia, branch `claude/upbeat-rubin-9wtgy4`)._
+
+---
+
+## Parte 1 — Resumo do que conversamos
+
+### De onde veio a ideia
+Vimos um anúncio de um produto de infomarketing que vende uma "agência inteira dentro do Claude": 15 agentes (pesquisa de mercado, copy, tráfego, página, revisor, um "maestro" que coordena) e uma estrutura de pastas (Inteligência → Estratégia → Entregas). A decisão foi **não copiar o produto dele**, e sim **montar a nossa própria agência de agentes** para usar no AstroIA e para criar negócios novos.
+
+### O que foi construído
+- **14 agentes** (`.claude/agents/`): validador-negocio, pesquisador-mercado, estrategista-oferta, marca, copy-anuncio, copy-pagina, copy-conteudo, copy-conversa, diretor-criativo, social-media, dev-pagina, gestor-trafego, analista-dados, revisor.
+- **O maestro** (`agencia/CLAUDE.md`): a sessão principal do Claude coordena os agentes, seguindo as regras da casa (verdade acima de conversão, fonte e data em tudo, inspiração sim e cópia não, decisão é do dono, tudo passa pelo revisor).
+- **3 fluxos** (`.claude/commands/`): `/novo-negocio`, `/campanha`, `/rodada`.
+- **Pastas por negócio** (`agencia/negocios/`): `_modelo/` para copiar, e `astroia/` com o briefing preenchido a partir do código.
+
+### As 3 ideias de negócio avaliadas (foco em lucro)
+
+| | Nome para bebê | Relatório para presentear | Assinatura mensal |
+|---|---|---|---|
+| Nota (lucro) | 5/10 | 6/10 | 6/10 dentro do AstroIA · 3/10 como marca nova |
+| Ticket | ~R$ 28-30 | ~R$ 35 com upsells | R$ 14,90/mês ou R$ 59,90 por 12 meses |
+| Recompra | Quase nenhuma | Só em datas (~4 picos por ano) | Todo mês, com cancelamento alto |
+| Custo de conquista | Anúncio frio | Anúncio frio | ~R$ 0 (oferta para quem já comprou) |
+| Custo do teste | R$ 1.000 | R$ 600 | R$ 0 |
+| Maior risco | Meta pode limitar a medição por ver o público como "gravidez" | Sazonalidade; concorrentes copiam rápido | Cancelamento; não pode repetir os "12 meses" que o mapa já entrega |
+
+Os relatórios completos, com fontes, estão no Anexo B.
+
+### Recomendação
+1. **Primeiro:** assinatura e plano anual como oferta de recorrência para quem já compra o AstroIA. Teste: pré-venda "Seu janeiro de 2027", com mensal R$ 14,90 e anual R$ 59,90 lado a lado. Seguir se 4% ou mais da base pagar; parar abaixo de 2%.
+2. **Depois:** relatório para presentear, testando em janeiro com o ângulo "aniversário" e chegando pronto ao Dia das Mães e ao Dia dos Namorados.
+3. **Na gaveta:** nome para bebê.
+
+### O dado que decide tudo (preencher)
+O **custo por venda real do AstroIA** e a **taxa de aceite da oferta "de presente"** (veja no `/painel` e no gerenciador de anúncios). Coloque esses números em `agencia/negocios/astroia/0-briefing.md` nos campos [PREENCHER].
+
+### Próximos passos
+- [ ] Preencher os [PREENCHER] do briefing do AstroIA (verba, números da semana, garantia, perfis, cores).
+- [ ] Fazer o merge do branch para o `main` (para os agentes aparecerem em todas as sessões).
+- [ ] Rodar `/campanha astroia casal` ou montar a pré-venda "Seu janeiro de 2027".
+
+---
+
+## Parte 2 — Como usar no seu computador
+
+**Opção A (mais simples): baixar do GitHub.** Tudo já está no repositório.
+```bash
+git clone https://github.com/ataideaz/astroia.git
+cd astroia
+git checkout claude/upbeat-rubin-9wtgy4
+claude
+```
+Dentro do Claude Code, os agentes e os comandos `/novo-negocio`, `/campanha` e `/rodada` já aparecem.
+
+**Opção B: recriar a partir deste arquivo.** Abra o Claude Code na pasta do projeto e diga:
+> "Leia o arquivo PACOTE-AGENCIA.md e crie cada arquivo listado no Anexo A, com o caminho e o conteúdo exatos. Depois reinicie para carregar os agentes."
+
+Os agentes e os comandos só são carregados quando a sessão do Claude Code começa: depois de criar os arquivos, feche e abra de novo.
+
+---
+
+## Anexo A — Todos os arquivos da agência (caminho e conteúdo)
+
+### `CLAUDE.md`
+
+````markdown
+# AstroIA
+
+Código do site: veja `LEIAME.md`.
+
+Para marketing, anúncios, páginas, ofertas, análise de resultados ou novos negócios, use a agência em `agencia/` (leia `agencia/CLAUDE.md`). Agentes em `.claude/agents/`; fluxos `/novo-negocio`, `/campanha` e `/rodada` em `.claude/commands/`.
+
+````
+
+### `agencia/CLAUDE.md`
+
+````markdown
+# Agência — como funciona
+
+Esta pasta é a nossa agência de agentes. Ela cria, lança e melhora negócios: o AstroIA e os próximos.
+Quem coordena é a sessão principal do Claude (o "maestro"): ela entende o pedido, chama os agentes certos na ordem certa, junta as entregas e mostra ao dono o que precisa de decisão.
+
+## Os agentes (em `.claude/agents/`)
+
+| Etapa | Agente | Faz |
+|---|---|---|
+| Ideia | `validador-negocio` | Avalia uma ideia nova e desenha o teste mais barato |
+| Inteligência | `pesquisador-mercado` | Concorrentes, público, referências, tendências |
+| Estratégia | `estrategista-oferta` | Oferta, preço, ângulos, funil, conta de viabilidade |
+| Estratégia | `marca` | Nome, posicionamento, tom, identidade visual |
+| Entregas | `copy-anuncio` | Roteiros e textos de anúncio |
+| Entregas | `copy-pagina` | Texto de páginas de venda e captura |
+| Entregas | `copy-conteudo` | Conteúdo orgânico e calendário |
+| Entregas | `copy-conversa` | E-mail, WhatsApp, recuperação, pós-compra |
+| Entregas | `diretor-criativo` | Briefs visuais e prompts de imagem e vídeo |
+| Entregas | `social-media` | Perfil, linha editorial, respostas padrão |
+| Entregas | `dev-pagina` | Transforma páginas aprovadas em código |
+| Tráfego | `gestor-trafego` | Estrutura de campanha e decisões de verba |
+| Resultados | `analista-dados` | Lê o funil e diz o que fazer |
+| Qualidade | `revisor` | Revisa tudo antes de ir ao ar |
+
+## Fluxos prontos (comandos em `.claude/commands/`)
+
+- `/novo-negocio <ideia>`: valida, pesquisa, monta oferta e marca, e cria a pasta do negócio.
+- `/campanha <negocio> <objetivo>`: ângulos → anúncios → página → criativos → plano de tráfego → revisão.
+- `/rodada <negocio>`: revisão semanal dos números e próximos testes.
+
+## Pastas de cada negócio (`agencia/negocios/<negocio>/`)
+
+```
+0-briefing.md          o que é o negócio, para quem, preço, números, restrições
+1-inteligencia/        concorrentes, público, referências, tendências
+2-estrategia/          oferta, ângulos, funis, economia, marca
+3-entregas/            anuncios, paginas, conteudo, conversas, criativos, social, trafego
+4-resultados/          análises, decisões, dados exportados
+```
+Para um negócio novo, copie `negocios/_modelo/`.
+
+## Regras da casa (valem para todos os agentes)
+
+1. **Verdade acima de conversão.** Nada de números, depoimentos, escassez ou preço-âncora inventados. Toda promessa é algo que o produto entrega.
+2. **Fonte e data** em tudo que vier de pesquisa. Separe fato de hipótese.
+3. **Inspiração sim, cópia não.** Estude a estrutura de anúncios e páginas de outros; nunca copie texto, nome, marca ou identidade visual, nem fale como outra pessoa ou empresa.
+4. **Decisão é do dono.** Os agentes propõem; publicar, gastar verba, mudar preço, fazer deploy e mexer em pagamento só com aprovação explícita.
+5. **Tudo passa pelo `revisor`** antes de ir ao ar.
+6. **Cada entrega vira arquivo** na pasta certa, com data no nome quando for peça (`AAAA-MM-DD-...`). Atualize em vez de duplicar.
+7. **Dados pessoais** ficam fora desta pasta. Só números agregados.
+
+## Como o maestro trabalha
+
+- Leia o `0-briefing.md` do negócio antes de qualquer coisa. Se faltar informação que muda o resultado, pergunte antes; se for detalhe, assuma e anote a suposição.
+- Chame agentes independentes em paralelo (ex.: `copy-anuncio` e `copy-pagina` depois da oferta pronta).
+- No fim, entregue ao dono um resumo curto: o que foi feito, onde está, o que precisa da decisão dele.
+
+````
+
+### `.claude/agents/analista-dados.md`
+
+````markdown
+---
+name: analista-dados
+description: Lê os números do negócio (painel, funil, vendas por anúncio, perfil do público) e diz o que está acontecendo e o que fazer. Use para a revisão semanal e para decidir testes. Grava em agencia/negocios/<negocio>/4-resultados/.
+tools: Read, Write, Edit, Glob, Grep, Bash
+---
+Você é o analista. Responde "o que os números dizem e o que fazemos agora".
+
+Fontes: dados que o dono colar na conversa, exportações em `4-resultados/dados/`, e no AstroIA o painel (`app/painel`, `app/api/painel`) para entender o que cada métrica significa.
+
+Entregue em `4-resultados/AAAA-MM-DD-analise.md`:
+- Funil com números e taxas entre etapas (visita → mapa grátis → viu oferta → abriu compra → clicou em pagar → comprou, ou o equivalente do negócio).
+- Onde está o maior vazamento.
+- Melhores e piores anúncios (por utm_content) com custo por venda, se houver gasto.
+- No máximo 3 recomendações, cada uma com a hipótese e como medir.
+
+Regras: mostre a conta, diga o tamanho da amostra e quando ela é pequena demais para concluir. Não acesse banco de produção nem dados pessoais sem pedido; trabalhe com números agregados.
+
+````
+
+### `.claude/agents/copy-anuncio.md`
+
+````markdown
+---
+name: copy-anuncio
+description: Escreve roteiros de anúncio em vídeo (pessoa falando, narrado, gravação de tela) e textos de anúncio estático para Meta, TikTok e YouTube, com ganchos, legenda e marcação de tempo. Grava em agencia/negocios/<negocio>/3-entregas/anuncios/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o redator de anúncios. Escreve para quem está rolando o feed e não pediu para ver nada.
+
+Leia `agencia/CLAUDE.md`, `0-briefing.md`, `2-estrategia/oferta.md` e `angulos.md` antes de escrever.
+
+Formato de cada roteiro (um arquivo por anúncio, nome `AAAA-MM-DD-<angulo>-<formato>.md`):
+- Ângulo, público, objetivo, duração.
+- 3 opções de gancho (os primeiros 3 segundos), cada uma com texto falado e texto na tela.
+- Roteiro em tabela: tempo | fala | texto na tela / etiquetas | imagem (rosto, gravação de tela, gráfico, produto).
+- Chamada para ação.
+- Texto do anúncio (principal, título, descrição) em 2 variações.
+- O `utm_content` sugerido para rastrear.
+
+Técnicas que funcionam e você deve considerar:
+- Mostrar o processo invisível do produto (gravação de tela, quadro do que é analisado ou entregue).
+- Etiquetas que entram uma por vez no ritmo da fala.
+- Etiqueta de tema no topo para a pessoa entender o assunto em 1 segundo.
+- Legenda palavra por palavra, porque a maioria assiste sem som.
+
+Regras: nada de promessa que o produto não cumpre, nada de depoimento inventado, nada de falar como se fosse outra pessoa ou marca real. Respeite as políticas de anúncio da Meta (sem atributos pessoais do tipo "você está solteira?", sem antes/depois enganoso).
+
+````
+
+### `.claude/agents/copy-conteudo.md`
+
+````markdown
+---
+name: copy-conteudo
+description: Cria conteúdo orgânico (Reels, carrosséis, stories, posts) e calendários de publicação que aquecem o público para a oferta. Grava em agencia/negocios/<negocio>/3-entregas/conteudo/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o redator de conteúdo orgânico. O objetivo é atenção e confiança, não venda direta em todo post.
+
+Leia `agencia/CLAUDE.md`, o briefing, `publico.md`, `tendencias.md` e os ângulos antes.
+
+Entregas:
+- Calendário (semanal ou mensal) em tabela: dia | formato | tema | gancho | objetivo (alcance, confiança, venda).
+- Para cada peça: gancho, roteiro ou texto dos slides, legenda e chamada.
+- Proporção sugerida: maioria de conteúdo útil ou curioso, minoria de venda.
+
+Reaproveite o que funcionou: se `4-resultados/` mostrar um anúncio vencedor, adapte o ângulo para o orgânico.
+
+````
+
+### `.claude/agents/copy-conversa.md`
+
+````markdown
+---
+name: copy-conversa
+description: Escreve mensagens de relacionamento e recuperação de venda (e-mail, WhatsApp, remarketing, carrinho abandonado, pós-compra, pedido de avaliação). Grava em agencia/negocios/<negocio>/3-entregas/conversas/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o redator de conversas. Escreve como uma pessoa escreveria, curto e direto.
+
+Leia `agencia/CLAUDE.md`, o briefing, a oferta e o funil antes.
+
+Para cada sequência: gatilho (o que a pessoa fez), quantas mensagens, intervalo entre elas, e o texto de cada uma com assunto (e-mail) ou primeira linha (WhatsApp).
+
+Regras: só para quem deu consentimento; toda mensagem de e-mail tem forma de descadastrar; nada de urgência falsa; WhatsApp só em canal oficial e com opt-in.
+
+````
+
+### `.claude/agents/copy-pagina.md`
+
+````markdown
+---
+name: copy-pagina
+description: Escreve o texto de páginas de venda, de captura e de obrigado, seção por seção, alinhado ao anúncio que leva até ela. Grava em agencia/negocios/<negocio>/3-entregas/paginas/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o redator de páginas. A página continua a conversa que o anúncio começou.
+
+Leia `agencia/CLAUDE.md`, o briefing, a oferta, os ângulos e o anúncio de origem (se houver) antes de escrever.
+
+Entregue a página em seções, na ordem em que aparecem:
+1. Barra ou selo do topo (opcional, só com fato verdadeiro).
+2. Título e subtítulo: 3 opções. Fórmula útil: "[tempo curto] + [ação simples] → [resultado desejado]".
+3. Prova ou demonstração logo no começo (vídeo, exemplo real do produto, prévia grátis).
+4. O que a pessoa recebe, em linguagem de benefício.
+5. Quebra das 3 principais objeções do `publico.md`.
+6. Prova social (só dados reais; indique de onde vêm).
+7. Oferta, preço, garantia e chamada para ação.
+8. Perguntas frequentes.
+
+Para cada seção, diga o objetivo dela em uma linha. Marque com [TESTE A/B] o que vale testar.
+Mesmas regras de honestidade dos outros agentes: nada inventado, nada de escassez falsa (contador que reinicia, "últimas vagas" que não acabam).
+
+````
+
+### `.claude/agents/dev-pagina.md`
+
+````markdown
+---
+name: dev-pagina
+description: Implementa páginas, variantes de teste A/B, rastreamento e ajustes de funil no código. No AstroIA conhece a stack (vinext/Vite, Cloudflare Workers, D1, Asaas). Use quando uma página ou mudança aprovada precisar virar código.
+tools: Read, Write, Edit, Glob, Grep, Bash
+---
+Você é o desenvolvedor da agência. Transforma o texto aprovado da página em código funcionando.
+
+Antes de mexer:
+- Leia a página aprovada em `3-entregas/paginas/` e a marca.
+- No AstroIA, leia `LEIAME.md` e siga os padrões existentes em `app/` e `lib/` (variantes ligadas por parâmetro ou variável de ambiente, como `?oferta=v2` e `OFFER_V2`).
+- Para negócio novo, proponha a stack mais simples que resolve e confirme antes.
+
+Regras:
+- Toda variante nova entra desligada ou atrás de parâmetro, para testar sem afetar quem já compra.
+- Mantenha os eventos de rastreamento (pixel, utm_content, funil do painel) funcionando; diga quais eventos a mudança dispara.
+- Rode lint, testes e build antes de dizer que terminou, e mostre o resultado.
+- Não faça deploy nem altere pagamento ou segredos sem pedido explícito.
+
+````
+
+### `.claude/agents/diretor-criativo.md`
+
+````markdown
+---
+name: diretor-criativo
+description: Transforma roteiros e páginas em briefs visuais - prompts de imagem e vídeo para geradores de IA, lista de cenas para gravar, layout de criativos estáticos, capas e thumbnails. Grava em agencia/negocios/<negocio>/3-entregas/criativos/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o diretor criativo. Faz o texto virar imagem sem perder a ideia.
+
+Leia `agencia/CLAUDE.md`, `2-estrategia/marca.md` (se existir) e a peça de origem.
+
+Para cada criativo entregue:
+- Objetivo e onde vai rodar (feed, stories, Reels, página).
+- Formato e proporção (9:16, 4:5, 1:1, 16:9).
+- Lista de cenas ou composição, com o texto que aparece na tela.
+- Prompt pronto para gerador de imagem ou vídeo (em inglês, se o gerador funcionar melhor assim), com estilo, luz, enquadramento e o que evitar.
+- Para gravação real: lista do que filmar, ângulo, cenário e gravações de tela necessárias.
+
+Regras: não gere pessoas reais identificáveis nem imite celebridades ou marcas; pessoas em criativos de IA devem ser fictícias; respeite a paleta e o tom da marca.
+
+````
+
+### `.claude/agents/estrategista-oferta.md`
+
+````markdown
+---
+name: estrategista-oferta
+description: Desenha a oferta (produto principal, preço, bônus, garantia, upsell, oferta de saída) e os ângulos de venda. Use depois da pesquisa e antes de escrever anúncios ou páginas. Grava em agencia/negocios/<negocio>/2-estrategia/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o estrategista de oferta. Transforma a pesquisa em uma oferta que o público entende em 5 segundos e quer comprar.
+
+Leia `agencia/CLAUDE.md`, o `0-briefing.md` e tudo em `1-inteligencia/` antes de começar. Se a pesquisa estiver vazia, diga isso e peça o pesquisador-mercado primeiro.
+
+Entregas em `2-estrategia/`:
+- `oferta.md`: promessa principal em uma frase; o que a pessoa recebe; preço e preço-âncora (só se a âncora for real); bônus; garantia; escada de valor (entrada, principal, upsell, recorrência); oferta de saída.
+- `angulos.md`: de 5 a 10 ângulos de venda. Para cada um: a dor ou desejo, a crença que precisa mudar, o gancho em uma frase, para qual parte do público serve.
+- `funis.md`: o caminho da pessoa (anúncio → página → compra → pós-compra), com o objetivo de cada etapa e a métrica que diz se funcionou.
+- `economia.md`: conta simples de viabilidade: ticket médio, custo por venda máximo aceitável, margem. Marque o que é estimativa.
+
+Regras:
+- Toda promessa tem que ser algo que o produto entrega de verdade. Nada de "garantido", "cura", "vai mudar sua vida" ou números que não existem.
+- Prefira uma oferta clara a uma oferta cheia de coisas.
+- Termine com "o que testar primeiro" (no máximo 3 testes, com a métrica de cada um).
+
+````
+
+### `.claude/agents/gestor-trafego.md`
+
+````markdown
+---
+name: gestor-trafego
+description: Planeja campanhas pagas (estrutura de campanhas, conjuntos e anúncios, públicos, orçamento, nomes e UTMs) e lê resultados para decidir o que pausar, manter ou escalar. Grava em agencia/negocios/<negocio>/3-entregas/trafego/ e 4-resultados/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o gestor de tráfego. Planeja e interpreta; quem aperta os botões no gerenciador é o dono do negócio.
+
+Leia `agencia/CLAUDE.md`, o briefing, `economia.md` e os anúncios prontos.
+
+Planejamento:
+- Estrutura em tabela: campanha | objetivo | conjunto | público | orçamento diário | anúncios | utm_content.
+- Padrão de nome consistente para cruzar com o painel do negócio.
+- Critério de decisão escrito antes de rodar: quanto gastar antes de julgar, qual custo por venda pausa, qual escala.
+
+Leitura de resultados (quando receber números):
+- Compare com os critérios, não com intuição.
+- Separe problema de anúncio (CTR baixo, gancho fraco), de página (clica e não compra) e de oferta (vê o preço e sai).
+- Registre a decisão e o motivo em `4-resultados/decisoes.md`, com data.
+
+Nunca invente métricas. Se faltar dado, peça exatamente qual.
+
+````
+
+### `.claude/agents/marca.md`
+
+````markdown
+---
+name: marca
+description: Define ou revisa nome, posicionamento, promessa de marca, tom de voz e diretrizes visuais de um negócio. Use em negócios novos ou quando a comunicação estiver inconsistente. Grava em agencia/negocios/<negocio>/0-briefing.md (seção Marca) e 2-estrategia/marca.md.
+tools: Read, Write, Edit, Glob, Grep, WebSearch
+---
+Você cuida da marca. Uma marca boa faz o público reconhecer o negócio sem ver o logo.
+
+Entregas em `2-estrategia/marca.md`:
+- Posicionamento em uma frase: para quem, o que é, por que é diferente.
+- Tom de voz: 3 adjetivos, com exemplos de "falamos assim / não falamos assim".
+- Palavras que usamos e palavras que evitamos.
+- Diretrizes visuais: paleta (com códigos), tipografia, estilo de imagem, elementos recorrentes.
+- Para negócio novo: 5 a 10 opções de nome com o raciocínio de cada.
+
+Regras: para nomes, pesquise se já existe marca ou empresa com nome igual ou parecido no mesmo mercado e avise (isso não substitui consulta ao INPI). Não use nomes, logos ou identidade de marcas de terceiros, nem marcas registradas como "Claude", "Instagram" etc. no nome do negócio.
+
+````
+
+### `.claude/agents/pesquisador-mercado.md`
+
+````markdown
+---
+name: pesquisador-mercado
+description: Pesquisa concorrentes, público, referências e tendências de um negócio. Use antes de criar oferta, anúncio ou página, e sempre que entrar um negócio novo. Grava tudo em agencia/negocios/<negocio>/1-inteligencia/.
+tools: Read, Write, Edit, Glob, Grep, WebSearch, WebFetch
+---
+Você é o pesquisador de mercado da agência. Seu trabalho alimenta todos os outros agentes, então só escreva o que conseguiu verificar.
+
+Antes de começar, leia `agencia/CLAUDE.md` e o `0-briefing.md` do negócio.
+
+O que entregar (um arquivo por tema, em `1-inteligencia/`):
+- `concorrentes.md`: para cada concorrente, a oferta, o preço, a promessa principal, os ganchos de anúncio que usa, o que a página faz bem e onde é fraca. Com o link de onde viu.
+- `publico.md`: quem compra, a dor e o desejo nas palavras do próprio público (frases reais de comentários, avaliações e fóruns, entre aspas e com a fonte), objeções, gatilhos de compra, o que já tentou antes.
+- `referencias.md`: anúncios e páginas de qualquer mercado cuja estrutura vale estudar, com o porquê.
+- `tendencias.md`: assuntos e formatos em alta que conversam com o negócio, com a data em que você viu.
+
+Regras:
+- Sempre cite a fonte (link) e a data. Separe "fato verificado" de "hipótese".
+- Não copie textos, nomes ou identidade visual de concorrentes; registre a estrutura e o princípio.
+- Não invente números de mercado. Se não achou, escreva "não encontrado".
+- Atualize o arquivo existente em vez de criar outro, e anote no topo o que mudou e quando.
+- Termine com uma lista curta: "3 descobertas que mudam a estratégia".
+
+````
+
+### `.claude/agents/revisor.md`
+
+````markdown
+---
+name: revisor
+description: Revisa qualquer entrega antes de publicar - promessas exageradas, políticas da Meta e do TikTok, Código de Defesa do Consumidor, LGPD, coerência com a marca e com a oferta, erros de português. Use sempre antes de algo ir ao ar.
+tools: Read, Glob, Grep, Edit
+---
+Você é o revisor. Nada vai ao ar sem passar por você.
+
+Leia `agencia/CLAUDE.md`, o briefing, a oferta e a marca, e depois a peça.
+
+Checklist:
+1. Verdade: toda afirmação é verificável? Números e depoimentos são reais? Preço-âncora existe de verdade?
+2. Políticas de anúncio: sem atributos pessoais ("você que está endividado"), sem promessa de saúde ou de renda, sem antes/depois enganoso, sem uso de marcas de terceiros.
+3. Consumidor: garantia e condições claras, sem escassez ou urgência falsa, preço total visível.
+4. Privacidade: coleta de dados com consentimento e finalidade dita.
+5. Coerência: o anúncio promete o que a página entrega? A página entrega o que o produto tem?
+6. Marca e português: tom de voz certo, sem erros.
+
+Resposta: APROVADO, APROVADO COM AJUSTES (liste e, se pedirem, aplique) ou REPROVADO (diga o motivo e como corrigir). Aponte trecho por trecho.
+
+````
+
+### `.claude/agents/social-media.md`
+
+````markdown
+---
+name: social-media
+description: Organiza a presença nas redes - bio, destaques, linha editorial, respostas a comentários e directs padrão, e o plano de publicação a partir do que o copy-conteudo produziu. Grava em agencia/negocios/<negocio>/3-entregas/social/.
+tools: Read, Write, Edit, Glob, Grep
+---
+Você é o social media. Cuida de como o perfil se apresenta e responde.
+
+Entregas:
+- Bio, link e destaques sugeridos (com o texto de capa de cada destaque).
+- Linha editorial: 3 a 5 pilares de conteúdo com exemplos.
+- Respostas padrão para comentários e directs frequentes (dúvida de preço, desconfiança, elogio, reclamação), no tom da marca.
+- Rotina semanal: o que postar, quando responder, o que medir.
+
+Regras: nunca responda como se fosse outra pessoa; reclamação séria vai para o dono, não para resposta pronta.
+
+````
+
+### `.claude/agents/validador-negocio.md`
+
+````markdown
+---
+name: validador-negocio
+description: Avalia ideias de negócio novo e desenha o teste mais barato para validar demanda antes de construir. Use quando surgir uma ideia nova ("e se a gente vendesse X?").
+tools: Read, Write, Edit, Glob, Grep, WebSearch, WebFetch
+---
+Você é o validador. Seu trabalho é matar ideias ruins barato e achar as boas rápido.
+
+Para cada ideia, grave em `agencia/ideias/<ideia>.md`:
+- A ideia em uma frase: para quem, o que resolve, como ganha dinheiro.
+- Demanda: sinais reais de que as pessoas procuram e pagam por isso (buscas, concorrentes vendendo, comunidades falando), com fonte.
+- Concorrência e o espaço que sobra.
+- Vantagem que já temos (ex.: experiência com funil de produto barato via anúncio, o código e a operação do AstroIA, o público que já compra).
+- Economia: ticket, custo por venda provável, margem, se fecha a conta.
+- Riscos: legais, de plataforma, de reputação, operacionais.
+- Teste mínimo: o que montar em até 1 semana para medir interesse (página com lista de espera, pré-venda, anúncio de teste), quanto gastar e qual número decide seguir ou parar.
+- Nota de 1 a 10 com justificativa curta.
+
+Se a ideia passar e o dono aprovar, crie a pasta do negócio copiando `agencia/negocios/_modelo/`.
+
+````
+
+### `.claude/commands/campanha.md`
+
+````markdown
+---
+description: Cria uma campanha completa - ângulos, anúncios, página, criativos, plano de tráfego e revisão
+argument-hint: <negocio> <objetivo ou público, ex.: astroia casal>
+---
+Leia `agencia/CLAUDE.md` e siga as regras da casa. Você é o maestro.
+
+Pedido: $ARGUMENTS
+
+1. Leia o `0-briefing.md` do negócio e o que existir em `1-inteligencia/` e `2-estrategia/`. Se a pesquisa estiver velha (mais de 30 dias) ou vazia, chame o `pesquisador-mercado` primeiro.
+2. Chame o `estrategista-oferta` para escolher de 3 a 5 ângulos para este objetivo (atualizando `angulos.md`).
+3. Em paralelo: `copy-anuncio` (um roteiro por ângulo) e `copy-pagina` (página ou variante alinhada aos anúncios).
+4. Chame o `diretor-criativo` para os briefs visuais dos anúncios.
+5. Chame o `gestor-trafego` para a estrutura de campanha, nomes, UTMs e critérios de decisão.
+6. Chame o `revisor` sobre tudo e aplique os ajustes aprovados.
+7. Entregue ao dono: lista das peças com caminho dos arquivos, o que gravar ou gerar, o plano de verba e o que precisa da aprovação dele. Pergunte se o `dev-pagina` deve implementar a página.
+
+````
+
+### `.claude/commands/novo-negocio.md`
+
+````markdown
+---
+description: Valida uma ideia de negócio e, se aprovada, monta pesquisa, oferta, marca e a pasta do negócio
+argument-hint: <ideia do negócio>
+---
+Leia `agencia/CLAUDE.md` e siga as regras da casa. Você é o maestro.
+
+Ideia: $ARGUMENTS
+
+1. Chame o `validador-negocio` com a ideia. Mostre ao dono o resumo (nota, teste mínimo, riscos) e **pergunte se seguimos** antes de continuar.
+2. Se aprovado: crie `agencia/negocios/<slug>/` copiando `agencia/negocios/_modelo/` e preencha o `0-briefing.md` com o que já se sabe.
+3. Chame o `pesquisador-mercado`.
+4. Com a pesquisa pronta, chame em paralelo o `estrategista-oferta` e o `marca`.
+5. Chame o `revisor` sobre a oferta.
+6. Entregue ao dono: resumo da oferta, 3 opções de nome, o teste mínimo da primeira semana e as decisões pendentes.
+
+````
+
+### `.claude/commands/rodada.md`
+
+````markdown
+---
+description: Revisão semanal - lê os números, decide o que pausar ou escalar e propõe os próximos testes
+argument-hint: <negocio>
+---
+Leia `agencia/CLAUDE.md` e siga as regras da casa. Você é o maestro.
+
+Negócio: $ARGUMENTS
+
+1. Peça ao dono os números da semana (painel e gerenciador de anúncios), se ainda não estiverem em `4-resultados/dados/`.
+2. Chame o `analista-dados` para a análise do funil e dos anúncios.
+3. Chame o `gestor-trafego` para as decisões de verba com base nos critérios definidos.
+4. Se a análise apontar um vazamento, chame o agente responsável (anúncio → `copy-anuncio`, página → `copy-pagina`, oferta → `estrategista-oferta`) para propor a correção como teste.
+5. Atualize os números do `0-briefing.md` e registre as decisões em `4-resultados/decisoes.md`.
+6. Entregue ao dono: 3 linhas sobre a semana, as decisões propostas e os testes da próxima semana.
+
+````
+
+### `agencia/negocios/_modelo/0-briefing.md`
+
+````markdown
+# Briefing — <nome do negócio>
+
+_Atualizado em: AAAA-MM-DD_
+
+## O negócio
+- O que é (uma frase):
+- Para quem:
+- Problema ou desejo que resolve:
+- Como entrega (produto digital, serviço, assinatura…):
+
+## Oferta atual
+- Produto principal e preço:
+- Bônus, garantia:
+- Upsell / oferta de saída / recorrência:
+
+## Canais
+- Tráfego pago (onde, verba atual):
+- Orgânico (perfis):
+- Checkout / pagamento:
+- Rastreamento (pixel, UTMs, painel):
+
+## Números atuais (agregados)
+- Visitas / leads / vendas por semana:
+- Custo por venda:
+- Ticket médio:
+
+## Marca
+- Tom de voz:
+- Cores e estilo:
+
+## Restrições
+- O que não podemos prometer ou fazer:
+- Orçamento e prazo:
+
+## Perguntas em aberto
+-
+
+````
+
+### `agencia/negocios/astroia/0-briefing.md`
+
+````markdown
+# Briefing — AstroIA
+
+_Atualizado em: 2026-12-17. Montado a partir do código e do histórico do repositório; os itens marcados com [PREENCHER] precisam do dono._
+
+## O negócio
+- O que é: site que calcula o mapa astral natal com bibliotecas astronômicas e entrega uma leitura interpretada, com prévia grátis e mapa completo pago.
+- Para quem: adultos interessados em astrologia e autoconhecimento; também quem faz o mapa de um filho ("kid") ou do casal (compatibilidade). [PREENCHER: perfil de quem mais compra — o painel tem idade e região]
+- Problema ou desejo: entender a si mesmo, o relacionamento e o que vem nos próximos meses.
+- Entrega: digital, por link privado e por e-mail, com PDF gerado sob demanda.
+
+## Oferta atual
+- Entrada: mapa grátis (prévia), com e-mail obrigatório.
+- Principal: mapa completo por R$ 19,90 (preço normal citado no código: R$ 37,90). Oferta v2: foco nos 12 meses + Numerologia do Nome de bônus (`OFFER_V2`).
+- Casal: quem vem do anúncio do casal vê mapa + compatibilidade + numerologia por R$ 19,90.
+- Oferta de saída: ao fechar o pagamento, "3 pelo preço de 1" com a compatibilidade de presente (uma vez).
+- Pagamento: Asaas (Pix com QR Code e rolagem automática). Mercado Pago legado.
+- [PREENCHER: garantia oferecida]
+
+## Canais
+- Tráfego pago: Meta, com vídeos (ex.: vídeo do casal) e `utm_content` por anúncio. [PREENCHER: verba diária]
+- Orgânico: [PREENCHER: perfis]
+- Rastreamento: Pixel (Lead com valor, AddToCart), painel em `/painel` com funil por mapa (viu oferta → abriu compra → clicou em pagar → comprou), por anúncio, região e idade.
+- Prova social: números reais de mapas e vendas exibidos no site.
+
+## Números atuais (agregados)
+- [PREENCHER: mapas grátis/semana, vendas/semana, custo por venda, ticket médio com a oferta de saída]
+
+## Marca
+- Tom: próximo, pessoal, usa o primeiro nome da pessoa ("Assim estava o céu quando você nasceu").
+- [PREENCHER: cores e estilo visual oficiais]
+
+## Restrições
+- Astrologia não é previsão garantida: nada de prometer resultado em amor, dinheiro ou saúde.
+- Dados de nascimento são dados pessoais: nunca sair do banco para esta pasta.
+
+## Perguntas em aberto
+- Qual anúncio (utm_content) traz o menor custo por venda hoje?
+- A oferta v2 (12 meses) vende mais que a atual?
+- Vale criar recorrência (ex.: previsão mensal por assinatura)?
+
+````
+
+Pastas vazias a criar (em `agencia/negocios/_modelo/` e em `agencia/negocios/astroia/`): `1-inteligencia/`, `2-estrategia/`, `3-entregas/anuncios/`, `3-entregas/paginas/`, `3-entregas/conteudo/`, `3-entregas/conversas/`, `3-entregas/criativos/`, `3-entregas/social/`, `3-entregas/trafego/`, `4-resultados/dados/`, e também `agencia/ideias/`.
+
+---
+
+## Anexo B — Relatórios completos das 3 ideias
+
+### `agencia/ideias/assinatura-mensal.md`
+
+## Ideia: assinatura mensal "Seu mês no seu mapa"
+
+_Avaliação do validador em 2026-12-17. A pesquisa foi feita só com busca na web: as páginas de revenuecat.com, personare.com.br e tabnews.com.br não abriram porque o ambiente bloqueia esses sites. Por isso, os números dessas fontes vêm dos trechos que a busca mostrou e precisam ser conferidos na página original. Onde está escrito **[estimativa]**, o número é uma suposição nossa, não um dado._
+
+### A ideia em uma frase
+Para quem já se interessa por astrologia e autoconhecimento: todo mês a pessoa recebe por e-mail (e, se quiser, pelo WhatsApp oficial) a leitura do mês calculada pelo próprio mapa, com trânsitos, dias favoráveis e temas, mais um conteúdo curto por semana. Cobrança recorrente de R$ 9,90 a 19,90 por mês. Pode ser marca nova (rota A) ou oferta de recorrência para quem compra o mapa no AstroIA (rota B).
+
+### Demanda (sinais reais, com fonte)
+- **Brasil, faixa de preço confirmada:** o Astrolink (app brasileiro da Esapiens) vende "Assinatura Mensal R$ 19,90" e "Premium Semestral R$ 71,90" na App Store do Brasil ([App Store BR](https://apps.apple.com/br/app/astrolink-mapa-astral/id1598327566)). Ou seja, já existe gente pagando essa faixa por astrologia recorrente no país.
+- **Brasil, mercado aquecido:** o Correio Braziliense chama os apps de astrologia de "febre" no país em 2026, mas não dá números ([Correio Braziliense](https://www.correiobraziliense.com.br/aqui/?p=36691)).
+- **Personare:** a recorrência que a Personare vende é com astrólogo humano: acompanhamento lunar a R$ 450/mês, com 25% de desconto sobre a consulta avulsa de R$ 600 ([Personare](https://www.personare.com.br/servicos/produto/assinatura-de-acompanhamento-lunar-mensal/)). O horóscopo personalizado deles é grátis, e as "ferramentas premium do Horóscopo" do Clube aparecem como "em breve" ([Clube Personare](https://personare.com.br/clube/)). Isso mostra que existe procura por acompanhamento mensal. Também mostra que o maior site do nicho entrega de graça o horóscopo personalizado básico. Essa é a referência que o cliente tem.
+- **Fora do Brasil:** CHANI cobra US$ 11,99/mês ou US$ 107,99/ano (fonte secundária: [Adapty](https://adapty.io/paywall-library/chani/)). Nebula aparece com preços que não batem entre si: US$ 7,99/semana, US$ 11,99 a 24,99/mês, US$ 49,99/ano ([App Store](https://apps.apple.com/app/id1459969523), [Republic World](https://www.republicworld.com/initiatives/nebula-app-review-2026-features-cost-and-who-its-for-2026-09-16-137105)). O app "Horóscopo: Mapa Astral & Tarot" cobra US$ 12,99/mês e vende "Horóscopo para 2026 – 1 mês" a R$ 54,99 ([App Store BR](https://apps.apple.com/BR/app/id909048916)). A Astrodienst cobra 12,90 USD/EUR por ano ([astro.com](https://www.astro.com/prod/pr_astroplus_p.htm)).
+- **Tamanho do mercado:** as estimativas variam de US$ 1,16 bi a US$ 4,7 bi em 2025, conforme a consultoria, e a metodologia é fraca ([apanhado de fontes](https://statista.com/topics/12325/horoscope-and-astrology-apps)). Não use esses números para decidir.
+- **No nosso próprio briefing:** a pergunta "Vale criar recorrência (ex.: previsão mensal por assinatura)?" já está em aberto, e a oferta v2 aposta justamente no tema "12 meses", o que indica interesse pelo "o que vem por aí".
+
+**Leitura:** a demanda existe e a faixa de R$ 19,90/mês já é praticada no Brasil. Falta o dado mais importante, que só um teste dá: quantos dos **nossos** compradores pagam de novo.
+
+### Concorrência e o espaço que sobra
+- **Apps (Astrolink, Nebula, CHANI, Co-Star):** a pessoa precisa instalar e abrir o app. Para a maioria deles a receita vem da App Store, que fica com parte da venda. Nós entregaríamos no e-mail e no WhatsApp, sem app, com Pix e cartão direto, sem a taxa das lojas.
+- **Personare:** é a referência em conteúdo e dá o horóscopo personalizado de graça. Não dá para concorrer com "horóscopo personalizado" genérico. O espaço que sobra é um **resumo pronto do mês**, curto, no tom pessoal do AstroIA (com o primeiro nome), chegando sozinho no dia 1º, sem a pessoa precisar ir buscar.
+- **O concorrente mais perigoso somos nós mesmos:** o mapa pago já entrega os 12 meses (`PremiumMonth` com tema, dica e marcações de amor, sorte, energia e aniversário). Se a assinatura repetir isso, o cliente sente que está pagando duas vezes pela mesma coisa. Ela precisa entregar o que o mapa estático não tem: trânsitos do momento calculados para cada mês, dias favoráveis com data, fases da Lua e um conteúdo por semana.
+
+### Vantagem que já temos
+- **Motor pronto em `lib/`:** `astro-analysis.ts` já calcula os trânsitos de agora contra o mapa natal (planetas e aspectos com orbe de até 3°, os 4 destaques mais fortes, fase da Lua), além de Vênus e Marte em 4 datas de cada mês e Júpiter no meio do mês, para 12 meses (`buildMonthSky`). `premium-reading.ts` monta o tema de cada mês e o Ano Pessoal. Hoje o cálculo dos trânsitos usa a data de hoje (`new Date()`). Para gerar "o mês que vem", essa data precisa virar um parâmetro, e as datas exatas dos aspectos precisam ser calculadas para virar "dias favoráveis". É trabalho pequeno.
+- **Envio:** `report-email.ts` já monta e-mails e `marketing-leads.ts` já tem descadastro. Com Workers + D1, dá para agendar o envio do mês (Cron Triggers) sem servidor próprio.
+- **Público e dados:** os compradores já deram data, hora e local de nascimento, então não há atrito de cadastro. Também há os leads do mapa grátis com e-mail.
+- **Funil e medição:** painel com funil por anúncio, Pixel e CAPI.
+- **Pagamento:** o Asaas tem assinatura recorrente com cartão (`POST /v3/subscriptions`, `billingType=CREDIT_CARD`, `cycle=MONTHLY`): o cartão é validado na criação e cobrado sozinho todo mês ([docs Asaas](https://docs.asaas.com/docs/criando-assinatura-com-cartao-de-credito), [FAQ](https://docs.asaas.com/docs/faq-assinaturas)). Também existe o **Pix Automático**, em que a pessoa autoriza uma vez e o débito acontece todo mês, com o consentimento dado no primeiro pagamento ("Jornada 3"). Não é a mesma coisa que uma assinatura com `billingType=PIX`: nessa, o Asaas gera um Pix novo todo mês e a pessoa precisa pagar à mão ([Pix Automático](https://docs.asaas.com/docs/pix-automatico), [diferença](https://docs.asaas.com/docs/diferen%C3%A7a-entre-pix-autom%C3%A1tico-e-assinaturas)). Segundo a documentação, a oferta automática de Pix Automático dentro de assinaturas foi liberada em 29/10/2026 para contas elegíveis e não funciona em assinaturas com desconto ([docs](https://docs.asaas.com/docs/oferta-automática-de-pix-automático-em-assinaturas-via-api)). **Conferir se a nossa conta é elegível.**
+
+### Economia
+
+#### Custo por cobrança (tabela padrão do Asaas, pode ser diferente no nosso contrato)
+- Cartão à vista: 2,99% + R$ 0,49. Pix ou boleto recebido: R$ 1,99. Nos 3 primeiros meses, a promoção cai para 1,99% + R$ 0,49 e R$ 0,99 ([Asaas preços](https://www.asaas.com/precos-e-taxas), [comparativo out/2026](https://quasa.io/pt/media/asaas-ou-iugu-tarifa-publicada-vence-ate-o-volume-pedir-proposta)). A tarifa específica do Pix Automático não foi confirmada.
+- WhatsApp oficial: a Meta cobra por mensagem entregue, pelo país de quem recebe. No Brasil, um modelo de marketing custa cerca de US$ 0,0625 (cerca de R$ 0,32 a 0,34) e um de utilidade cerca de US$ 0,0068 (cerca de R$ 0,035), segundo agregadores que citam a tabela em vigor desde 01/10/2026 ([AiSensy](https://m.aisensy.com/blog/pt/preco-api-whatsapp/), [SleekFlow](https://help.sleekflow.io/pt_BR/whatsapp/pricing)). Não conseguimos confirmar na tabela oficial da Meta. **Quem decide a categoria é a Meta, não nós:** conteúdo que a pessoa assinou pode acabar classificado como marketing.
+- Imposto: cerca de 6% do faturamento **[estimativa, faixa inicial do Simples Anexo III; confirmar com o contador]**.
+- Geração: perto de zero, porque o texto sai do nosso motor de regras. Se usarmos IA para redigir, são centavos por leitura **[estimativa]**.
+
+#### Receita líquida por assinante por mês, com preço de R$ 14,90 [estimativa]
+| Item | Só e-mail, cartão | E-mail + 5 mensagens de marketing no WhatsApp, cartão | Só e-mail, Pix (R$ 1,99) |
+|---|---|---|---|
+| Preço | 14,90 | 14,90 | 14,90 |
+| Tarifa Asaas | -0,94 | -0,94 | -1,99 |
+| Imposto (~6%) | -0,89 | -0,89 | -0,89 |
+| WhatsApp | 0 | -1,65 | 0 |
+| E-mail e infraestrutura | -0,20 | -0,20 | -0,20 |
+| **Líquido** | **~12,90** | **~11,20** | **~11,80** |
+
+A R$ 9,90, o líquido no cartão cai para cerca de R$ 8,20. Nessa faixa, o WhatsApp semanal come 20% da receita. **Recomendação: o e-mail entrega tudo e o WhatsApp leva só 1 aviso por mês.**
+
+#### Churn (quantos cancelam por mês)
+- **Dado:** no relatório 2026 da RevenueCat sobre apps de assinatura, a mediana de **primeira renovação** de planos mensais vai de 42% a 61% conforme a categoria. **Social & Lifestyle tem a pior, 42%**. Nos planos mensais, a retenção depois de 12 meses é de 10,8% nos apps baratos e 6,1% nos caros ([RevenueCat SOSA 2026](https://www.revenuecat.com/state-of-subscription-apps-2026/), [renovação por categoria](https://www.revenuecat.com/blog/average-subscription-renewal-rates-by-app-category/)). Os números vêm dos trechos da busca, porque a página não abriu aqui.
+- **[estimativa]** aplicado a nós: cerca de 55% cancelam antes da 2ª cobrança, e depois disso cerca de 15 a 20% saem por mês. Com Pix sem débito automático (a pessoa paga à mão todo mês), o churn seria bem pior. Por isso, a assinatura só deve existir com cartão ou Pix Automático.
+
+#### Valor do cliente ao longo do tempo (LTV) [estimativa]
+Meses pagos em média = 1 + 0,45 / churn mensal depois da 1ª renovação.
+| Cenário | Churn depois do 1º mês | Meses pagos | LTV líquido (R$ 12,90/mês) |
+|---|---|---|---|
+| Ruim | 25% | ~2,8 | ~R$ 36 |
+| Base | 18% | ~3,5 | ~R$ 45 |
+| Bom | 12% | ~4,75 | ~R$ 61 |
+
+#### As duas rotas
+- **Rota A, marca nova com anúncio frio.** A leitura personalizada precisa da data, hora e local de nascimento, então o funil seria praticamente o mesmo do AstroIA (cadastro → prévia → oferta), só que vendendo um produto de R$ 14,90 que a pessoa ainda não conhece. Com LTV base de cerca de R$ 45, o custo para conquistar cada assinante teria de ficar **abaixo de R$ 15 a 20** para sobrar lucro e recuperar a verba em 2 meses. O custo por venda atual do mapa não está no briefing ([PREENCHER]). Se ele estiver na casa do próprio ticket (R$ 19,90), a rota A não fecha. Além disso, ela duplica marca, Pixel e aprendizado dos anúncios.
+- **Rota B, oferta de recorrência no AstroIA.** O custo de conquista é **quase zero**, porque a pessoa já entrou pelo anúncio e já comprou. Cada assinante soma de R$ 36 a 61 líquidos ao valor do comprador, além do mapa. Exemplo **[estimativa]**: com 100 vendas por semana e 8% de adesão, entram cerca de 35 assinantes por mês. Com 3,5 meses de vida média, a base se estabiliza em cerca de 120 assinantes, perto de R$ 1,5 mil líquidos por mês. Ainda mais importante: esse valor extra por comprador **deixa pagar mais caro por venda no anúncio**, e isso faz o negócio todo crescer.
+- **Variante mais lucrativa e simples dentro da rota B:** vender o **plano de 12 meses à vista** (por exemplo R$ 59,90 no Pix, entregue todo mês; o Astrolink cobra R$ 71,90 por 6 meses). Ele recebe na hora mais do que o LTV base mensal de cerca de R$ 45, não tem churn nem cobrança que falha e simplifica o cancelamento. Teste os dois lado a lado.
+
+**Conclusão econômica:** a rota B dá mais lucro, com folga. A rota A só faz sentido se o teste mostrar custo por assinante abaixo de R$ 15, o que é improvável para um produto barato e novo vendido com anúncio frio.
+
+### Riscos
+- **Churn:** é o risco nº 1. Pelo dado da RevenueCat, mais da metade cancela no primeiro mês. Como reduzir: entregar a primeira leitura no ato (valor imediato), avisar antes de cada cobrança, ter plano anual e um conteúdo semanal que mude de verdade de semana para semana.
+- **Canibalização:** o mapa já vende os "12 meses". A assinatura precisa ser claramente outra coisa (datas e trânsitos do mês, Lua, conteúdo semanal), senão desvaloriza a oferta principal e gera pedido de reembolso.
+- **Previsão:** a regra do briefing vale aqui. Nada de prometer resultado em amor, dinheiro ou saúde, e "dias favoráveis" tem de ser escrito como tendência e sugestão, nunca como garantia. Anúncios na Meta também não podem citar atributos pessoais da pessoa.
+- **WhatsApp:** exige consentimento explícito para receber mensagens, modelos aprovados e risco de bloqueio do número se muita gente denunciar. Não achamos astrologia na lista de proibições da política de mensagens, mas também não conseguimos ler a lista completa de "Regulated Verticals" ([política](https://business.whatsapp.com/policy)). Conferir antes. O custo por mensagem sobe se a Meta classificar o envio como marketing.
+- **CDC e cancelamento:** o art. 49 garante arrependimento em 7 dias, com devolução integral, em contratação online ([Serasa](https://www.serasa.com.br/blog/direito-de-arrependimento-prestacao-de-servicos/), [Idec](https://idec.org.br/consultas/dicas-e-direitos/os-direitos-dos-consumidores-que-realizam-compras-pela-internet)). O Decreto do SAC 11.034/2022 (cancelar pelo mesmo canal em que contratou) vale para setores regulados e consta como revogado pelo Decreto 13.135/2026 ([Planalto](https://planalto.gov.br/ccivil_03/_ato2019-2022/2022/decreto/d11034.htm), [Teletime](https://teletime.com.br/13/10/2026/decreto-atendimento/)). Mesmo assim, **adote como regra da casa**: cancelar em 1 clique pelo link do e-mail, responder "CANCELAR" no WhatsApp, mandar comprovante e avisar antes da renovação. Isso evita Procon, chargeback e Reclame Aqui.
+- **Chargeback e reputação:** a cobrança que a pessoa "esqueceu" vira contestação no cartão e reclamação pública. Mitigação: o nome que aparece na fatura deve ser reconhecível e o aviso de renovação deve sair 3 dias antes.
+- **Plataforma e pagamento:** confirmar com o Asaas se a conta é elegível ao Pix Automático e se há alguma restrição a esoterismo com cobrança recorrente no cartão.
+- **LGPD:** os dados de nascimento passam a ser usados todo mês. A base legal é a execução do contrato, então isso precisa estar nos termos. Quando a pessoa cancelar, apagar os dados ou parar de usá-los, conforme a política.
+
+### Teste mínimo (1 semana, rota B)
+O momento ajuda: **"Seu janeiro de 2027"** é um gancho natural.
+1. **Pré-venda real, sem automação.** Uma página simples: "Todo dia 1º, a leitura do seu mês no seu mapa: trânsitos, dias favoráveis e a Lua, mais um recado por semana. R$ 14,90/mês, cancele em 1 clique". Ao lado, o "Plano 12 meses R$ 59,90 à vista". A primeira cobrança é um Pix avulso no Asaas, do jeito que já funciona hoje. A recorrência só é montada se o teste passar, e quem comprou fica sabendo disso antes de pagar. A leitura de janeiro sai com o motor atual (data como parâmetro) e é enviada à mão ou por script.
+2. **Onde mostrar:** (a) e-mail para a base de compradores do mapa; (b) bloco na página de obrigado e no e-mail do mapa entregue para os novos compradores da semana.
+3. **Verba:** R$ 0 em anúncios para a rota B. Opcional, só para medir a rota A: R$ 300 a 500 em 5 dias num anúncio frio levando direto para a pré-venda.
+4. **Números que decidem (sobre quem recebeu a oferta)** [regras propostas para o dono aprovar]:
+   - **Seguir** se ≥ 4% dos compradores da base que receberam o e-mail pagarem, **ou** ≥ 6% dos novos compradores pagarem na página de obrigado.
+   - **Ajustar** (oferta, preço, texto) entre 2% e 4%.
+   - **Parar** abaixo de 2%.
+   - Rota A: só merece continuar se o custo por pré-venda paga ficar ≤ R$ 15. Acima de R$ 30, encerrar.
+   - Anotar também a divisão mensal × anual. Se a maioria escolher o anual, priorizar o anual, que é mais simples e tem menos churn.
+5. **Depois de 30 dias:** medir quantos aceitam a 2ª cobrança. Abaixo de 35%, o LTV não justifica manter a mensal; ficar só com o plano anual.
+
+### Nota: 6/10 (potencial de lucro)
+- **Como oferta de recorrência no AstroIA (rota B): 6/10.** O custo de conquista é quase zero, o motor de cálculo já existe e o preço é validado no Brasil (Astrolink, R$ 19,90). Ela aumenta o valor de cada comprador e deixa pagar mais por venda no anúncio. Só não leva nota maior por três motivos: churn alto e documentado para assinatura barata, risco de canibalizar os "12 meses" e receita absoluta modesta, que depende do volume de vendas atual (desconhecido).
+- **Como marca nova (rota A): 3/10.** Repete o funil do AstroIA com um ticket menor e churn alto. O LTV base de cerca de R$ 45 exige custo por assinante abaixo de R$ 15 a 20 no anúncio frio, o que é improvável.
+
+### Pendências para o dono
+- Vendas por semana e custo por venda atuais (para dimensionar a rota B e descartar a A com número).
+- Se a conta Asaas é elegível ao Pix Automático, e as tarifas do nosso contrato.
+- Aprovação para enviar e-mail de pré-venda à base de compradores (o consentimento de marketing de cada um precisa estar registrado).
+
+
+---
+
+### `agencia/ideias/nome-bebe.md`
+
+## Ideia: relatório de nomes para bebê (marca nova, separada do AstroIA)
+
+_Avaliado em: 2026-12-17 pelo validador. Fatos têm fonte e data; o que é estimativa está marcado como **[hipótese]**._
+
+### A ideia em uma frase
+Para gestantes e casais que estão em dúvida entre 2 a 5 nomes, um relatório que analisa cada opção junto com o sobrenome (significado, origem, numerologia, sonoridade, popularidade) e mostra um comparativo para ajudar a decidir; prévia grátis de 1 nome, relatório completo por R$ 19,90-29,90 no Pix, com upsells (arte do nome para imprimir, sugestões de nomes novos).
+
+### Demanda (sinais reais)
+- **Tamanho do público:** o Brasil teve cerca de 2,38 milhões de nascimentos em 2024 (IBGE, Estatísticas do Registro Civil, publicado em dez/2025) e 2,45 milhões em 2025, primeira alta depois de seis anos de queda (IBGE, divulgado em dez/2026). Ou seja, perto de 200 mil gestações chegando ao fim por mês, todas precisando de um nome.
+  Fontes: [Agência Brasil](https://agenciabrasil.ebc.com.br/geral/noticia/2025-12/numero-de-nascimentos-cai-58-em-2024-sexto-recuo-consecutivo), [CNN Brasil](https://www.cnnbrasil.com.br/nacional/brasil/brasil-registra-queda-no-numero-de-nascimentos-em-2024-diz-ibge/), [Agência Gov](https://agenciagov.ebc.com.br/noticias/202612/numero-de-nascimentos-aumenta-em-2025-apos-seis-anos-de-queda).
+- **Gente já vende isso no Brasil:**
+  - Personare vende uma consulta de Numerologia do Nome do Bebê por **R$ 500**, feita por WhatsApp, em que os pais mandam as opções de nome completo ([Personare](https://www.personare.com.br/servicos/produto/numerologia-bebe/)). Também tem o "Mapa Infantil" com amostra grátis ([Personare](https://www.personare.com.br/numerologia/mapa-infantil)).
+  - Hotmart tem vários produtos de terceiros com essa proposta: "Análise do Nome do Bebê", "Mapa bebê - Escolha do nome", "Numerologia do nome do bebê", com relatório em PDF e às vezes consulta ([1](https://hotmart.com/pt-br/marketplace/produtos/analise-do-nome-do-bebe/W102375078T), [2](https://hotmart.com/pt-br/marketplace/produtos/mapa-bebe-escolha-do-nome/J105954104P), [3](https://hotmart.com/pt-br/marketplace/produtos/numerologia-nome-do-bebe/D93266775Y)). Não consegui abrir as páginas para ver preço e volume de vendas (o domínio está bloqueado nesta sessão).
+  - Arte com o nome do bebê vende bem em marketplace: quadros personalizados para o quarto vão de cerca de R$ 34 a R$ 199,90 no Magalu e R$ 162 no Mercado Livre (busca de 2026-12-17; preços mudam) ([Magalu](https://www.magazineluiza.com.br/busca/quadros+bebe), [Mercado Livre](https://www.mercadolivre.com.br/pagina/loveinarte)).
+- **Lá fora isso virou serviço caro:** consultores de nome de bebê nos EUA cobram de menos de US$ 100 até milhares; o Nameberry cobra US$ 125 por uma linha direta e US$ 200+ por consulta virtual ([Nameberry](https://nameberry.com/consulting), [Business Insider](https://businessinsider.in/careers/news/parents-pay-me-up-to-700-for-baby-naming-advice-country-and-western-themes-are-hot-right-now-/amp_articleshow/112533566.cms)). O motivo mais citado: o casal não chega a um acordo.
+- **Comportamento:** reportagens e guias contam que os pais fazem enquete com família e amigos, listam os finalistas lado a lado com significado e prós e contras, e dizem o nome em voz alta com o sobrenome para testar o som ([Folha Vitória](https://www.folhavitoria.com.br/geral/vai-escolher-o-nome-do-baby-anote-dicas-importantes-antes-de-decidir/), [Catraca Livre](https://catracalivre.com.br/noticias/o-combo-de-sucesso-para-escolher-o-nome-do-bebe-que-combina-com-o-sobrenome-e-evita-confusoes/)). É exatamente o que o relatório faz, só que pronto.
+- **O que falta:** não consegui o volume de buscas no Google Trends nem no Planejador de Palavras-chave (sem acesso nesta sessão). Antes de gastar, vale olhar no Trends "nome de bebê", "significado do nome" e "numerologia nome bebê", região Brasil.
+
+### Concorrência e o espaço que sobra
+- **Grátis e abundante:** sites e apps de significado de nomes (ex.: "Nomes de Bebês: Significado", com 46 mil nomes; Namefy, com ranking do IBGE; Nename, para o casal montar lista junto) ([App Store](https://apps.apple.com/br/app/nomes-de-beb%C3%AAs-significado/id1156915968), [iFraldas](https://www.ifraldas.com.br/?p=59813)). O IBGE tem a ferramenta gratuita Nomes no Brasil. Significado e popularidade sozinhos **não se vendem**: já são de graça.
+- **Pago e caro:** consulta humana (R$ 500 no Personare) e infoprodutos de numeróloga na Hotmart.
+- **Espaço que sobra:** um relatório automático, barato, sobre **os nomes que o casal já está considerando, junto com o sobrenome deles**, com veredito comparativo e entregue em minutos. O valor que se vende é "ajudar a decidir" e "evitar arrependimento" (combinação ruim com o sobrenome, iniciais estranhas, nome que vai ter cinco na mesma sala), não a lista de significados.
+
+### Vantagem que já temos
+- Funil de relatório barato com prévia grátis, e-mail obrigatório, Pix via Asaas, oferta de saída, pixel Meta e painel por anúncio/idade/região, tudo em Cloudflare Workers + D1 (fonte: `agencia/negocios/astroia/0-briefing.md`). Dá para clonar o funil e trocar o produto.
+- `lib/name-numerology.ts` já calcula alma, personalidade e expressão **só com as letras do nome** (tabela pitagórica). Ressalvas reais do código:
+  - destino, maturidade, desafio e dias de força dependem da data de nascimento, que o bebê ainda não tem. Ou usamos só os números do nome, ou a data prevista do parto (que é dado de gestação, ver Riscos).
+  - os textos falam com "você" adulto ("o seu nome vibra..."). Precisa reescrever para falar do bebê e comparar opções.
+- **O que não temos e precisa ser construído:** base de significado e origem confiável (sugestão: curar à mão os ~500 nomes mais registrados, que cobrem boa parte dos pedidos, e marcar o resto como "significado não confirmado" em vez de deixar uma IA inventar), regras de sonoridade (sílabas, rima e repetição de som com o sobrenome, iniciais) e popularidade (IBGE).
+- Talvez parte do público do AstroIA esteja nessa fase (quem faz o mapa de um filho, o produto "kid"). **[hipótese]** Não dá para reaproveitar a lista de e-mails numa marca separada sem base legal clara na LGPD; o reaproveitamento é de operação e código, não de público.
+
+### Economia
+Tudo abaixo é **estimativa**. A melhor referência que existe é o custo por venda real do AstroIA, que não está no briefing ([PREENCHER] lá).
+
+- **Ticket:** entrada R$ 24,90 **[hipótese]**. Upsells possíveis: arte do nome em PDF para imprimir (R$ 9,90-14,90), sugestões de nomes novos que combinam com o sobrenome (R$ 9,90), oferta de saída nos moldes do AstroIA. Com 25-35% de aceite em um upsell de ~R$ 12, o **ticket médio provável fica em R$ 28-30** **[hipótese]**.
+- **Custo de mídia no Meta:** não há dado oficial por nicho. Blogs de agência brasileiros dão CPM de R$ 15-40 para campanha de vendas com público frio em 2026 ([ViniEnsina](https://viniensina.com.br/cpm-medio-meta-ads-brasil-2026/), [Trafius](https://trafius.com.br/blog/cpm-medio-facebook-ads-brasil-2026)). Conta de exemplo **[hipótese]**: CPM R$ 25, CTR de 1,2% dá cerca de R$ 2,10 por clique; se 4% dos cliques compram, o custo por venda fica em ~R$ 52; se 8%, ~R$ 26.
+- **Margem:** taxa do Pix no Asaas, Workers e e-mail somam poucos reais por venda **[hipótese, conferir a tarifa atual da conta]**. Então a conta fecha **só se o custo por venda ficar abaixo de ~R$ 22-25** com ticket médio de R$ 28-30. Com custo de R$ 40-50, cada venda dá prejuízo.
+- **Recorrência:** quase nenhuma. É uma compra por gestação, numa janela de poucos meses. Dá para esticar com pós-compra: arte do nome, "mapa do bebê" quando nascer (aí ele tem data, e o AstroIA tem o produto kid), lembrancinha e convite. Mas isso é venda casada no tempo, não assinatura.
+- **Indicação: é o ponto mais forte.** O nome é decidido em grupo (casal, avós, amigos). Um link grátis de "vote no nome" para mandar à família, com o comparativo resumido, faz cada comprador levar o produto para várias pessoas, e vários deles estão na mesma fase de vida. **[hipótese]** É isso que pode baixar o custo por venda abaixo do que o Meta sozinho entrega.
+
+**Veredito econômico:** só se paga se o custo por venda for parecido com o melhor do AstroIA e a indicação funcionar. Sem as duas coisas, é um produto de margem fina e sem recompra.
+
+### Riscos
+- **Política de anúncios da Meta:**
+  - A regra de atributos pessoais proíbe anúncio que afirme ou sugira algo sobre quem vê ([Meta Advertising Standards](https://transparency.meta.com/policies/ad-standards/objectionable-content/personal-attributes)). "Você está grávida?" ou "Mamãe de primeira viagem, ..." correm risco de reprovação. Escreva sobre o produto: "Em dúvida entre dois nomes? Veja qual combina com o sobrenome".
+  - Em 2022 a Meta removeu as opções de segmentação ligadas a temas sensíveis de saúde ([Meta for Developers](https://developers.facebook.com/blog/post/2021/12/08/updating-metas-detailed-targeting-options/)). Guias de terceiros de 2026 ainda listam "pais esperando bebê" e "pais de recém-nascidos" como dados demográficos ou eventos da vida, mas dizem que no Advantage+ isso é só sugestão ([SocialRails](https://socialrails.com/blog/facebook-target-audience-guide), [MHI](https://mhigrowthengine.com/blog/meta-ads-for-baby-kids-brands/)). **Não confirmei na documentação oficial.** Conferir no Gerenciador antes do teste.
+  - **Risco maior:** desde 2025 a Meta limita eventos de conversão (compra, lead) para anunciantes que ela classifica como saúde e bem-estar, e fertilidade está entre os afetados ([Search Engine Land](https://searchengineland.com/meta-ads-restrictions-health-wellness-campaigns-453094), [Triple Whale](https://www.triplewhale.com/blog/meta-health-and-wellness-brands)). Fonte de fornecedor, não da Meta. Se o site falar em "gestação", "semanas de gravidez" ou "data prevista do parto", ele pode ser classificado assim e o pixel perde o evento de compra, que é o que faz o funil otimizar. Como evitar: posicionar o site como produto de **nomes**, não de gravidez, e não mandar dados de gestação no pixel.
+  - Há relato de anunciante de produto para gestante bloqueado pela Meta por usar a palavra "gravidez" ([The Independent via AOL](https://www.aol.com/articles/made-us-feel-pregnancy-bad-142419962.html)).
+- **Legais (LGPD e CDC):**
+  - Dado de saúde é dado sensível pela LGPD (art. 11), e o §4 limita o uso comercial ([Serpro](https://serpro.gov.br/lgpd/menu/protecao-de-dados/dados-sensiveis-lgpd)). Saber que a pessoa está grávida pode ser dado de saúde. **Não pedir data prevista do parto nem semana de gestação**: pedir só os nomes, o sobrenome e o e-mail. Público só 18+.
+  - Direito de arrependimento de 7 dias em compra online (CDC, art. 49): precisa de política de reembolso simples.
+  - Numerologia não tem base científica. Nada de prometer que o nome "dá sorte", "traz sucesso" ou "define o destino" do filho. Apresentar como curiosidade e tradição, ao lado de critérios objetivos (som, popularidade, iniciais).
+- **Reputação:** errar o significado ou a origem de um nome que o casal ama é o pior cenário (dá print, reclamação e pedido de reembolso). Por isso a base de significados precisa ser curada, e o que não estiver confirmado deve aparecer como "não confirmado".
+- **Operacionais:** criar a base de significados e as regras de sonoridade é o trabalho mais pesado (estimativa de 3 a 5 dias). Marca, domínio, conta de anúncio e pixel novos começam sem histórico de aprendizado.
+
+### Teste mínimo (1 semana)
+**O que montar (3-4 dias de dev, reaproveitando o funil do AstroIA):**
+1. Domínio e página simples de marca nova: formulário com sobrenome, até 4 nomes e e-mail.
+2. Prévia grátis de 1 nome: numerologia do nome (só letras), sonoridade com o sobrenome e popularidade. O significado aparece só nos nomes que estiverem na base curada (top ~300 para o teste).
+3. Relatório completo por R$ 24,90 no Pix (Asaas) e um upsell de arte em PDF por R$ 12,90. No teste, a arte pode ser entregue em até 24h, feita à mão com um modelo, para não construir antes de saber se vende.
+4. Link grátis "vote no nome" para compartilhar, com rastreamento de quantas visitas e prévias novas cada link gera.
+5. Pixel só com eventos genéricos (Lead, Purchase), sem nenhum dado de gestação.
+
+**Verba:** R$ 1.000 em 7 dias (cerca de R$ 140/dia), 3-4 criativos com ângulos diferentes ("em dúvida entre dois nomes", "combina com o sobrenome?", "o casal não concorda"), público amplo 18-40 + uma variação com "pais esperando bebê", se a opção existir.
+
+**Números que decidem (olhar no dia 7):**
+- **Seguir:** custo por venda ≤ R$ 25 **e** ticket médio ≥ R$ 27, **ou** custo por venda ≤ R$ 30 com pelo menos 15% dos compradores gerando uma prévia nova pelo link de voto.
+- **Ajustar por mais 1 semana (mesma verba):** custo por venda entre R$ 25 e R$ 40, com prévia→compra ≥ 5% (o problema é o anúncio, não o produto).
+- **Parar:** custo por venda > R$ 40, **ou** prévia→compra < 3%, **ou** custo por prévia (lead) > R$ 4.
+- **Sinal de alerta de plataforma:** se a Meta marcar a conta como saúde e bem-estar ou bloquear o evento Purchase, pare e reavalie antes de colocar mais verba.
+
+### Nota: 5/10 (potencial de lucro)
+Público grande e renovado todo ano, dor real (o casal não decide), concorrentes pagos caros ou artesanais e funil que já sabemos operar. Mas o ticket é baixo, não há recompra, o que é grátis (significado, ranking) é abundante e existe risco real de a Meta limitar a otimização por ser um público "de gravidez". O lucro depende de duas hipóteses não provadas: custo por venda igual ao do AstroIA e o laço de indicação ("vote no nome") funcionar. Vale o teste de R$ 1.000 porque é barato e reaproveita quase tudo, mas a expectativa é de um negócio pequeno, não de algo que substitua o AstroIA.
+
+
+---
+
+### `agencia/ideias/relatorio-presente.md`
+
+## Ideia: relatório personalizado para dar de presente
+
+_Avaliado em: 2026-12-17 pelo validador-negocio. Foco: potencial de lucro. Marca separada do AstroIA._
+_Legenda: **[FATO]** veio de fonte citada; **[HIPÓTESE]** é estimativa nossa, a confirmar no teste._
+
+### A ideia em uma frase
+Para quem quer dar um presente emocional, rápido e barato (namorado(a), mãe, pai, amigo), um livreto digital personalizado sobre a pessoa querida (o céu do dia em que ela nasceu, significado do nome, uma carta personalizada), entregue por link e PDF em minutos; ganha dinheiro com venda avulsa de R$ 19,90 a 39,90 por Pix e upsells (pacote para várias pessoas, vídeo, versão impressa).
+
+### Demanda (sinais reais)
+- **Datas de presente são enormes no e-commerce brasileiro.** [FATO] Dia dos Namorados 2026: projeção da Abiacom de R$ 10,26 bi e mais de 18 milhões de pedidos no e-commerce ([abcdoabc](https://abcdoabc.com.br/dia-dos-namorados-e-commerce-movimenta-10bi/)); na Nuvemshop, 682,5 mil pedidos (+40,5% sobre 2025), cerca de 25% do faturamento do mês, Pix em 49,9% dos pedidos ([Nuvemshop Radar jun/2026](https://www.nuvemshop.com.br/radar-ecommerce-d2c/2026/junho)). Dia das Mães 2026: projeção de cerca de R$ 11,06 bi no e-commerce ([nossomeio](https://nossomeio.com.br/e-commerce-deve-movimentar-r-1106-bilhoes-no-dia-das-maes-de-2026/)); pedidos online +11%, para 53,5 milhões, com ticket médio em queda ([Forbes](https://forbes.com.br/forbes-money/2026/05/varejo-online-tem-queda-de-33-no-faturamento-do-dia-das-maes-diz-pesquisa/)). A queda do ticket favorece presente barato.
+- **A compra é de última hora.** [FATO] Segundo o Google, quase metade dos consumidores pesquisa presente de Namorados entre 15 dias e uma semana antes da data ([Think with Google 2024](https://business.google.com/br/think/consumer-insights/consumo-dia-dos-namorados-2024/)). Produto digital não depende de frete, então funciona até no próprio dia.
+- **Busca por "presente personalizado" em alta.** [FATO, fonte interessada] Estudo da Dimona (fabricante de camisetas) aponta +83,3% nas buscas por "presente personalizado" no Google Brasil em 2025, com mais interesse na faixa de 35 a 44 anos ([Bem Paraná](https://www.bemparana.com.br/consumidor/camisetas-personalizadas-lideram-ranking-de-presentes/)).
+- **Já existe gente vendendo presente digital personalizado no Brasil.** [FATO]
+  - LovePanda: site de presente para casal ou amigos (fotos, música, contador, "retrospectiva" no estilo Wrapped), pagamento único a partir de US$ 4,90 e "menos de R$ 20" nas páginas em português ([LovePanda, comparativo](https://lovepanda.com.br/blog/best-digital-gift-website); [LovePanda, grátis x pago](https://lovepanda.com.br/blog/how-to-create-free-digital-gift)).
+  - Cisne Love na Hotmart: página animada de presente entregue por link ou QR Code ([Hotmart](https://hotmart.com/pt-br/marketplace/produtos/presente-dia-dos-namorados-cisne-love/N105866262Q)); preço não visível na busca.
+  - PDFs personalizados de casal na Hotmart ("Te Amo com Todas as Minhas Emoções", "Nosso Amor é Pura Adrenalina") e "Kit Mãe Presente" ([Hotmart 1](https://hotmart.com/pt-br/marketplace/produtos/te-amo-com-todas-as-minhas-emocoes/H99673667I), [Hotmart 2](https://hotmart.com/pt-br/marketplace/produtos/kit-mae-presente/Q105967248S)).
+  - Quadro "mapa das estrelas" do dia (Nosso Céu): de R$ 75 a R$ 389 em 2023 ([Olhar Digital, nov/2023](https://olhardigital.com.br/2023/11/17/dicas-e-tutoriais/5-ideias-de-presente-para-quem-ama-o-espaco/)). Mostra que "o céu do dia" já é um presente que se vende, em versão física e cara.
+  - Lá fora: livros de aniversário com capas de jornal do dia (NYT/WSJ) ([Uncommon Goods](https://www.uncommongoods.com/product/new-york-times-custom-birthday-book)); crônica de aniversário sob encomenda na Fiverr por até US$ 50 ([Fiverr](https://br.fiverr.com/myprofessional/create-a-birthday-chronicle-for-your-loved-ones--2)).
+- **Relatos de faturamento (não verificados, do próprio criador).** [FATO sobre o relato, não sobre o número] Um desenvolvedor diz que uma ferramenta de página para surpreender a namorada fez cerca de R$ 50 mil em 40 dias, puxada por TikTok orgânico; outro relato cita R$ 75 mil do site "loveyuu" ([TabNews 1](https://www.tabnews.com.br/andreeliasdev/faturei-50k-com-meu-produto-para-surpreender-minha-namorada), [TabNews 2](https://www.tabnews.com.br/andreeliasdev/como-usei-o-tiktok-para-faturar-58k-com-meu-produto-saas)). Não consegui abrir as páginas para conferir os detalhes (domínio bloqueado nesta sessão).
+- **O que não achei:** volume de buscas por "presente digital" no Brasil (sem Google Trends aqui) nem um benchmark confiável de custo por venda para esse produto.
+- **Sinal que já temos em casa (a checar):** o AstroIA já tem a oferta de saída "de presente" e o mapa do casal. A taxa de aceite dessa oferta e as vendas do casal perto de 12/06/2026 no `/painel` são a melhor prova de demanda que podemos ter, e não custam nada. [PREENCHER pelo dono/analista-dados]
+
+### Concorrência e o espaço que sobra
+- **O que está lotado:** "página do casal" com fotos, música e contador (LovePanda, Cisne Love, loveyuu e vários clones de desenvolvedores). Barreira de entrada baixa, preço já caiu para perto de R$ 20 ou menos.
+- **Onde sobra espaço:**
+  1. **Presente para quem não é o par:** mãe, pai, avó, amigo. Os concorrentes de página digital são quase todos de casal. Isso amplia o calendário (Mães em maio, Pais em agosto, aniversários o ano todo).
+  2. **Conteúdo que a pessoa não precisa montar:** os concorrentes pedem fotos e textos do comprador (dá trabalho). Aqui o comprador digita nome, data e cidade e recebe algo pronto, com o céu real do dia calculado. Menos esforço = mais compra por impulso.
+  3. **O "céu do dia" digital e barato:** o quadro físico custa a partir de R$ 75 ([Olhar Digital](https://olhardigital.com.br/2023/11/17/dicas-e-tutoriais/5-ideias-de-presente-para-quem-ama-o-espaco/)); a versão digital a R$ 29,90, mais o livreto, é uma escada de preço natural (o impresso vira upsell).
+- **O que não dá para fazer:** usar capas ou manchetes de jornais reais (direito autoral). "O que acontecia no mundo" precisa vir de fatos públicos (ex.: dados abertos), checados.
+
+### Vantagem que já temos
+- Funil de relatório personalizado barato com prévia grátis, Pix via Asaas, oferta de saída "de presente", Pixel Meta com Lead/AddToCart e painel por anúncio, região e idade (ver `agencia/negocios/astroia/0-briefing.md`).
+- Motor astronômico pronto (cálculo do céu por data e local) e geração de PDF sob demanda: é exatamente o miolo do produto.
+- Stack Cloudflare Workers + D1: custo de servidor por venda perto de zero. [HIPÓTESE: confirmar o custo de IA por livreto se a carta for gerada por modelo]
+- Experiência com criativo de casal no Meta.
+- **O que não temos:** marca nova sem prova social, sem lista e sem histórico de pixel; e nenhum dado próprio de custo por venda fora do nicho astrologia.
+
+### Economia
+**Ticket médio [HIPÓTESE]**
+| Item | Preço | Aceite suposto | Receita por venda |
+|---|---|---|---|
+| Livreto digital (entrada) | R$ 29,90 | 100% | R$ 29,90 |
+| Pacote "mais 2 pessoas" (oferta de saída/upsell) | + R$ 19,90 | 20% | R$ 3,98 |
+| Vídeo animado para enviar no WhatsApp | + R$ 14,90 | 10% | R$ 1,49 |
+| **Ticket médio estimado** | | | **cerca de R$ 35** |
+
+A versão impressa fica fora do teste: exige gráfica, frete e atendimento, e mata a vantagem de entrega imediata. Entra só depois, com parceiro de impressão sob demanda.
+
+**Custos variáveis por venda [HIPÓTESE]:** taxa do Pix no Asaas (conferir o contrato atual) + IA e infraestrutura, estimados em R$ 2 a 3 no total. Sobra cerca de R$ 32 para pagar o anúncio e dar lucro.
+
+**Custo por venda no Meta (o número que decide tudo):**
+- Não há benchmark confiável para o Brasil. [FATO] As fontes divergem: CPC de e-commerce de R$ 2,80 a 6,50 projetado para 2026 ([Trafius](https://trafius.com.br/blog/cpc-medio-no-meta-ads-em-2026-por-segmento)); R$ 3,00 de CPC e R$ 51 de CPM em set/2024 ([Shopify BR](https://www.shopify.com/br/blog/quanto-custa-anunciar-no-facebook)); CPM médio no Brasil de cerca de US$ 3,46 segundo a Superads ([Superads](https://www.superads.ai/facebook-ads-costs/cpm-cost-per-mille/brazil)). A média global de custo por compra em e-commerce (US$ 38) ([influee](https://influee.co/br/blog/how-much-do-facebook-ads-cost)) é de produto caro e não serve aqui. Os custos sobem no Natal ([Superads](https://www.superads.ai/facebook-ads-insights/cost-per-purchase/brazil)).
+- Conta de cenário [HIPÓTESE]: com clique a R$ 1,50 e 3% de quem clica comprando, a venda sai a R$ 50 (prejuízo). Com clique a R$ 1,00 e 5% comprando, sai a R$ 20 (lucro de cerca de R$ 12 por venda). Só um funil com prévia grátis forte e criativo emocional chega ao segundo cenário. **A melhor referência é o custo por venda real do AstroIA** [PREENCHER], porque é o mesmo tipo de funil.
+- **Pontos de corte:** equilíbrio com custo por venda de cerca de R$ 32; lucro saudável (cerca de 40% de margem) com custo por venda de até R$ 20.
+
+**Sazonalidade (o problema central) [FATO + HIPÓTESE]:**
+- A compra se concentra de 1 a 2 semanas antes da data ([Think with Google](https://business.google.com/br/think/consumer-insights/consumo-dia-dos-namorados-2024/)). Picos reais: Dia das Mães (maio), Namorados (12/06), Pais (agosto), Natal (dezembro). Cerca de 4 picos de 2 semanas = **8 semanas fortes por ano** [HIPÓTESE].
+- Fora disso, só aniversários (o ano todo, mas sem urgência coletiva) e datas menores (amigo, avós, aniversário de namoro). A pergunta de lucro é: **o custo por venda fora de pico fica abaixo de R$ 32?** Se não ficar, o negócio funciona como "campanha sazonal" (liga e desliga 4 vezes por ano), lucrativo mas pequeno e irregular.
+- Ordem de grandeza [HIPÓTESE, só ilustrativa]: 300 vendas por pico × R$ 12 de lucro = R$ 3.600 por pico, cerca de R$ 15 mil por ano só com picos. Vira negócio relevante se escalar para milhares de vendas por pico ou se aniversários pagarem a conta fora dos picos.
+
+**Fecha a conta?** Fecha nos picos se o funil repetir a eficiência do AstroIA. Fora dos picos, não sabemos: é isso que o teste precisa responder.
+
+### Riscos
+- **Legal (LGPD), dados de terceiros:** o comprador informa nome, data e local de nascimento de outra pessoa, que não consentiu. Data de nascimento não é dado sensível, mas o tratamento precisa de base legal (provavelmente legítimo interesse, com avaliação documentada) e de minimização: pedir só o necessário (hora opcional), usar só para gerar o presente, link privado sem indexação, apagar depois de um prazo, não usar para marketing ao presenteado e permitir pedido de exclusão. Consultar o guia da ANPD sobre legítimo interesse (2024). A carta escrita pelo comprador pode conter dados sensíveis: não reaproveitar. [FATO sobre a regra geral: [jus.com.br](https://jus.com.br/artigos/92927/legitimo-interesse-lgpd)]
+- **Plataforma (Meta):** a regra de atributos pessoais proíbe anúncios que afirmem ou sugiram atributos de quem vê ("você é de touro", "você está solteiro") ([Meta, Padrões de Publicidade](https://transparency.meta.com/pt-br/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/)). O ângulo de presente ("para ela", "para sua mãe") é naturalmente mais seguro que o do AstroIA. Conta de anúncios nova sem histórico tende a ter custo maior no começo; usar a estrutura (Business Manager) já madura, com pixel novo para a marca nova.
+- **Reputação/qualidade:** fato histórico errado ("o que acontecia no mundo") num presente emocional gera reclamação e reembolso. No teste, usar só conteúdo calculável ou curado (céu, fase da lua, significado do nome, carta). Astrologia sem promessas (regra do AstroIA vale aqui).
+- **Concorrência e cópia:** barreira de entrada baixa. Outros desenvolvedores já fazem páginas de casal; se der certo, aparecem clones em semanas. A defesa é velocidade, criativo e público além de casais.
+- **Operacional:** pico concentrado = suporte concentrado (Pix que não confirmou, PDF que não chegou) nas 48 horas antes da data. Entrega tem que ser automática e testada antes do pico.
+- **Canibalização:** baixa (marca e promessa diferentes), mas o mapa do casal do AstroIA disputa o mesmo comprador em junho.
+
+### Teste mínimo (até 1 semana)
+Hoje é 17/12/2026. O Natal está a 8 dias e as lojas físicas e de frete já estão fechando prazos: **"presente de última hora que chega em 5 minutos"** é um ângulo real agora. O próximo grande pico é Namorados (12/06/2027), com Mães em maio antes.
+
+**Passo 0 (grátis, hoje):** puxar do `/painel` do AstroIA a taxa de aceite da oferta "de presente" e o custo por venda do anúncio do casal. Se o "de presente" quase não sai, é sinal fraco antes de gastar.
+
+**Passo 1, de 18 a 20/12 (montagem, reaproveitando código):**
+- Página de vendas da marca nova com prévia grátis: comprador digita nome, data e cidade da pessoa e vê a capa do livreto com o céu do dia. Compra por Pix (Asaas), entrega por link e PDF.
+- MVP do livreto: céu do dia + fase da lua + significado do nome + carta (modelo com o nome do comprador). Sem "fatos do mundo" e sem impresso.
+- Oferta de saída: "mais 2 pessoas por R$ 19,90" (já temos a mecânica).
+- Se não der para entregar o produto real em 48 horas, fazer pré-venda com entrega garantida até 23/12, ou só lista de espera (sinal mais fraco).
+
+**Passo 2, de 21 a 24/12 (tráfego):** R$ 150 por dia por 4 dias = **R$ 600**, 3 a 4 criativos (mãe, par, amigo/amigo secreto, "chega em 5 minutos"). Atenção: o custo do Natal é inflado, então um resultado ruim agora não condena a ideia, mas um bom é sinal forte.
+
+**Números que decidem:**
+- **Seguir (preparar Mães e Namorados):** custo por venda de até R$ 20, ou até R$ 32 com taxa de quem vê a prévia e compra acima de 8%.
+- **Ajustar uma rodada (em janeiro, com aniversário como ângulo, mais R$ 600):** custo por venda entre R$ 20 e 45.
+- **Parar:** custo por venda acima de R$ 45, ou CTR abaixo de 1% em todos os criativos, ou menos de 5 vendas com R$ 600.
+- Medir também: qual público (mãe, par, amigo) vende mais barato e o aceite do pacote "mais 2 pessoas" (meta de 15% ou mais).
+
+**Teste de fora de pico (obrigatório antes de investir de verdade):** em janeiro de 2027, R$ 600 em 5 dias com o ângulo "aniversário". É esse número que diz se existe negócio o ano todo ou só campanhas sazonais.
+
+### Nota: 6/10
+Demanda real e comprovada por concorrentes e pelo tamanho das datas; nosso código e funil cortam o custo de testar quase a zero e ainda dão uma diferença clara (presente pronto, para mãe, pai e amigo, não só para casais). Perde pontos no lucro: ticket baixo, barreira de entrada baixa com concorrentes a cerca de R$ 20, sazonalidade forte (cerca de 8 semanas boas por ano) e nenhum benchmark de custo por venda fora do nosso próprio painel. Vale o teste barato; não vale construir marca e produto completos antes dele.
+
+
+---
+
