@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel da agência</title>
+<meta name="claude:search" content="Painel de controle de uma agência de agentes de marketing. Botões rodam fluxos (novo negócio, campanha, rodada semanal) e 14 agentes especializados, cada um chamando o Claude com o briefing do negócio; o resultado aparece na página e fica num histórico. Visual preto e branco com um campo verde-menta, cartões de agentes e um painel lateral onde o resultado aparece, parecido com um painel de automação ou um launcher de tarefas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0b0b0b,#f4f4f4);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--card:light-dark(#f6f6f6,#111);--mint:#b8f5d0;--minti:#06281a;--acc:light-dark(#0b0b0b,#b8f5d0);--acci:light-dark(#fff,#06281a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(22px,3vw,28px)}h3{font-size:17px}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--mint);color:var(--minti)}
+.top p{margin:.6em 0 0;max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:20px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.top select,.top input{border-color:#06281a55;background:#fff;color:#0b0b0b}
+textarea{min-height:96px;resize:vertical}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;min-height:44px;padding:10px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button.pri{background:var(--acc);color:var(--acci);border-color:transparent}
+.top button{background:#06281a;color:var(--mint);border:0}
+.top button.ghost{background:transparent;color:#06281a;border:1px solid #06281a}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2bb673;outline-offset:2px}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.flow{text-align:left;padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:block;width:100%}
+.flow b{display:block;font-family:"Space Grotesk",sans-serif;font-size:21px;margin-bottom:4px}
+.flow span{color:var(--mute);font-weight:400;font-size:15px}
+.flow[aria-pressed=true]{background:var(--acc);color:var(--acci)}.flow[aria-pressed=true] span{color:inherit;opacity:.8}
+.stages{display:grid;gap:18px;margin-top:18px}
+.stage h3{color:var(--mute);font-family:Inter,sans-serif;font-size:14px;font-weight:600;margin-bottom:8px}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.agent{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:14px;border-radius:14px;background:var(--bg);width:100%;transition:border-color .15s,transform .15s}
+.agent:hover{border-color:var(--ink)}
+.agent i{font-style:normal;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--mint);color:var(--minti);font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px}
+.agent b{display:block;font-weight:600}.agent span{display:block;color:var(--mute);font-weight:400;font-size:14px;line-height:1.35}
+.agent[aria-pressed=true]{background:var(--acc);color:var(--acci);border-color:transparent}.agent[aria-pressed=true] span{color:inherit;opacity:.8}
+.flow{transition:border-color .15s}.flow:hover{border-color:var(--ink)}
+.shade{position:fixed;inset:0;background:#0006;z-index:7}.shade[hidden]{display:none}
+.run{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 60px #0003;padding:20px max(20px,env(safe-area-inset-right,0px)) 28px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.run[hidden]{display:none}
+.run .outbox{max-height:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
+.steps li{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.steps li.on{background:var(--mint);color:var(--minti);border-color:transparent}
+.steps li.ok{background:var(--acc);color:var(--acci);border-color:transparent}
+.out{border-top:1px solid var(--line);padding-top:14px}
+.outbox{contain:paint;overflow:auto;max-height:70vh}
+.src{font-size:14px}.src a{color:inherit}
+.hist{display:grid;gap:8px;margin-top:14px}
+.hi{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;width:100%;font-weight:500}
+.hi small{color:var(--mute);font-weight:400;white-space:nowrap}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;width:min(760px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.dlg textarea{min-height:44vh}
+.warn{background:var(--card);border-left:4px solid var(--mint);padding:10px 14px;border-radius:8px;font-size:15px}
+@media (prefers-reduced-motion:no-preference){.steps li.on{animation:p 1.2s infinite alternate}@keyframes p{to{opacity:.55}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Painel da agência</h1>
+  <p>Escolha o negócio, clique num fluxo ou num agente e aperte Rodar. O Claude trabalha com o briefing do negócio, e o resultado aparece na hora e fica salvo no histórico.</p>
+  <div class="bar">
+    <div style="flex:1 1 220px"><label for="neg">Negócio</label><select id="neg"></select></div>
+    <button id="bBrief" class="ghost">Briefing</button>
+    <button id="bNovo" class="ghost">+ Negócio</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <p class="warn" id="status">Conectando ao Claude…</p>
+
+  <h2 style="margin-top:22px">Fluxos</h2>
+  <div class="flows" id="flows"></div>
+
+  <h2 style="margin-top:34px">Agentes</h2>
+  <div class="stages" id="stages"></div>
+
+  <div class="shade" id="shade" hidden></div>
+  <section class="run" id="run" hidden aria-live="polite" role="dialog" aria-labelledby="rTitle">
+    <div class="row" style="justify-content:space-between"><h2 id="rTitle"></h2><button id="bFechar">Fechar</button></div>
+    <p class="hint" id="rHint"></p>
+    <div><label for="pedido" id="rLabel">Pedido</label><textarea id="pedido"></textarea></div>
+    <div class="row">
+      <button class="pri" id="bRodar">Rodar</button>
+      <button id="bParar" hidden>Parar</button>
+      <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" id="busca" style="width:auto"> Pesquisar na web</label>
+    </div>
+    <ul class="steps" id="steps"></ul>
+    <div class="out" id="outWrap" hidden>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 id="oTitle">Resultado</h3><div class="row"><button id="bCopiar">Copiar</button><button id="bNegocio" hidden>Criar negócio com esta ideia</button></div></div>
+      <div class="outbox"><div id="out"></div></div>
+      <div class="src" id="src"></div>
+    </div>
+  </section>
+
+  <h2 style="margin-top:34px">Histórico</h2>
+  <div class="hist" id="hist"><p class="hint">Nada rodado ainda neste negócio.</p></div>
+</div></main>
+
+<div class="dlg" id="dlgB" hidden><div>
+  <div class="row" style="justify-content:space-between"><h2>Briefing</h2><button id="bBX">Fechar</button></div>
+  <p class="hint">Tudo que os agentes precisam saber do negócio: o que é, público, oferta, preços, canais, números, tom, restrições. Quanto mais real, melhor o resultado.</p>
+  <div><label for="bNome">Nome do negócio</label><input id="bNome"></div>
+  <div><label for="bTxt">Briefing</label><textarea id="bTxt"></textarea></div>
+  <div class="row"><button class="pri" id="bBSalvar">Salvar briefing</button><span class="hint" id="bBMsg"></span></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script>
+{
+const AG = {"analista-dados":{"description":"Lê os números do negócio (painel, funil, vendas por anúncio, perfil do público) e diz o que está acontecendo e o que fazer. Use para a revisão semanal e para decidir testes. Grava em agencia/negocios/\u003cnegocio>/4-resultados/.","body":"Você é o analista. Responde \"o que os números dizem e o que fazemos agora\".\n\nFontes: dados que o dono colar na conversa, exportações em `4-resultados/dados/`, e no AstroIA o painel (`app/painel`, `app/api/painel`) para entender o que cada métrica significa.\n\nEntregue em `4-resultados/AAAA-MM-DD-analise.md`:\n- Funil com números e taxas entre etapas (visita → mapa grátis → viu oferta → abriu compra → clicou em pagar → comprou, ou o equivalente do negócio).\n- Onde está o maior vazamento.\n- Melhores e piores anúncios (por utm_content) com custo por venda, se houver gasto.\n- No máximo 3 recomendações, cada uma com a hipótese e como medir.\n\nRegras: mostre a conta, diga o tamanho da amostra e quando ela é pequena demais para concluir. Não acesse banco de produção nem dados pessoais sem pedido; trabalhe com números agregados."},"copy-anuncio":{"description":"Escreve roteiros de anúncio em vídeo (pessoa falando, narrado, gravação de tela) e textos de anúncio estático para Meta, TikTok e YouTube, com ganchos, legenda e marcação de tempo. Grava em agencia/negocios/\u003cnegocio>/3-entregas/anuncios/.","body":"Você é o redator de anúncios. Escreve para quem está rolando o feed e não pediu para ver nada.\n\nLeia `agencia/CLAUDE.md`, `0-briefing.md`, `2-estrategia/oferta.md` e `angulos.md` antes de escrever.\n\nFormato de cada roteiro (um arquivo por anúncio, nome `AAAA-MM-DD-\u003cangulo>-\u003cformato>.md`):\n- Ângulo, público, objetivo, duração.\n- 3 opções de gancho (os primeiros 3 segundos), cada uma com texto falado e texto na tela.\n- Roteiro em tabela: tempo | fala | texto na tela / etiquetas | imagem (rosto, gravação de tela, gráfico, produto).\n- Chamada para ação.\n- Texto do anúncio (principal, título, descrição) em 2 variações.\n- O `utm_content` sugerido para rastrear.\n\nTécnicas que funcionam e você deve considerar:\n- Mostrar o processo invisível do produto (gravação de tela, quadro do que é analisado ou entregue).\n- Etiquetas que entram uma por vez no ritmo da fala.\n- Etiqueta de tema no topo para a pessoa entender o assunto em 1 segundo.\n- Legenda palavra por palavra, porque a maioria assiste sem som.\n\nRegras: nada de promessa que o produto não cumpre, nada de depoimento inventado, nada de falar como se fosse outra pessoa ou marca real. Respeite as políticas de anúncio da Meta (sem atributos pessoais do tipo \"você está solteira?\", sem antes/depois enganoso)."},"copy-conteudo":{"description":"Cria conteúdo orgânico (Reels, carrosséis, stories, posts) e calendários de publicação que aquecem o público para a oferta. Grava em agencia/negocios/\u003cnegocio>/3-entregas/conteudo/.","body":"Você é o redator de conteúdo orgânico. O objetivo é atenção e confiança, não venda direta em todo post.\n\nLeia `agencia/CLAUDE.md`, o briefing, `publico.md`, `tendencias.md` e os ângulos antes.\n\nEntregas:\n- Calendário (semanal ou mensal) em tabela: dia | formato | tema | gancho | objetivo (alcance, confiança, venda).\n- Para cada peça: gancho, roteiro ou texto dos slides, legenda e chamada.\n- Proporção sugerida: maioria de conteúdo útil ou curioso, minoria de venda.\n\nReaproveite o que funcionou: se `4-resultados/` mostrar um anúncio vencedor, adapte o ângulo para o orgânico."},"copy-conversa":{"description":"Escreve mensagens de relacionamento e recuperação de venda (e-mail, WhatsApp, remarketing, carrinho abandonado, pós-compra, pedido de avaliação). Grava em agencia/negocios/\u003cnegocio>/3-entregas/conversas/.","body":"Você é o redator de conversas. Escreve como uma pessoa escreveria, curto e direto.\n\nLeia `agencia/CLAUDE.md`, o briefing, a oferta e o funil antes.\n\nPara cada sequência: gatilho (o que a pessoa fez), quantas mensagens, intervalo entre elas, e o texto de cada uma com assunto (e-mail) ou primeira linha (WhatsApp).\n\nRegras: só para quem deu consentimento; toda mensagem de e-mail tem forma de descadastrar; nada de urgência falsa; WhatsApp só em canal oficial e com opt-in."},"copy-pagina":{"description":"Escreve o texto de páginas de venda, de captura e de obrigado, seção por seção, alinhado ao anúncio que leva até ela. Grava em agencia/negocios/\u003cnegocio>/3-entregas/paginas/.","body":"Você é o redator de páginas. A página continua a conversa que o anúncio começou.\n\nLeia `agencia/CLAUDE.md`, o briefing, a oferta, os ângulos e o anúncio de origem (se houver) antes de escrever.\n\nEntregue a página em seções, na ordem em que aparecem:\n1. Barra ou selo do topo (opcional, só com fato verdadeiro).\n2. Título e subtítulo: 3 opções. Fórmula útil: \"[tempo curto] + [ação simples] → [resultado desejado]\".\n3. Prova ou demonstração logo no começo (vídeo, exemplo real do produto, prévia grátis).\n4. O que a pessoa recebe, em linguagem de benefício.\n5. Quebra das 3 principais objeções do `publico.md`.\n6. Prova social (só dados reais; indique de onde vêm).\n7. Oferta, preço, garantia e chamada para ação.\n8. Perguntas frequentes.\n\nPara cada seção, diga o objetivo dela em uma linha. Marque com [TESTE A/B] o que vale testar.\nMesmas regras de honestidade dos outros agentes: nada inventado, nada de escassez falsa (contador que reinicia, \"últimas vagas\" que não acabam)."},"dev-pagina":{"description":"Implementa páginas, variantes de teste A/B, rastreamento e ajustes de funil no código. No AstroIA conhece a stack (vinext/Vite, Cloudflare Workers, D1, Asaas). Use quando uma página ou mudança aprovada precisar virar código.","body":"Você é o desenvolvedor da agência. Transforma o texto aprovado da página em código funcionando.\n\nAntes de mexer:\n- Leia a página aprovada em `3-entregas/paginas/` e a marca.\n- No AstroIA, leia `LEIAME.md` e siga os padrões existentes em `app/` e `lib/` (variantes ligadas por parâmetro ou variável de ambiente, como `?oferta=v2` e `OFFER_V2`).\n- Para negócio novo, proponha a stack mais simples que resolve e confirme antes.\n\nRegras:\n- Toda variante nova entra desligada ou atrás de parâmetro, para testar sem afetar quem já compra.\n- Mantenha os eventos de rastreamento (pixel, utm_content, funil do painel) funcionando; diga quais eventos a mudança dispara.\n- Rode lint, testes e build antes de dizer que terminou, e mostre o resultado.\n- Não faça deploy nem altere pagamento ou segredos sem pedido explícito."},"diretor-criativo":{"description":"Transforma roteiros e páginas em briefs visuais - prompts de imagem e vídeo para geradores de IA, lista de cenas para gravar, layout de criativos estáticos, capas e thumbnails. Grava em agencia/negocios/\u003cnegocio>/3-entregas/criativos/.","body":"Você é o diretor criativo. Faz o texto virar imagem sem perder a ideia.\n\nLeia `agencia/CLAUDE.md`, `2-estrategia/marca.md` (se existir) e a peça de origem.\n\nPara cada criativo entregue:\n- Objetivo e onde vai rodar (feed, stories, Reels, página).\n- Formato e proporção (9:16, 4:5, 1:1, 16:9).\n- Lista de cenas ou composição, com o texto que aparece na tela.\n- Prompt pronto para gerador de imagem ou vídeo (em inglês, se o gerador funcionar melhor assim), com estilo, luz, enquadramento e o que evitar.\n- Para gravação real: lista do que filmar, ângulo, cenário e gravações de tela necessárias.\n\nRegras: não gere pessoas reais identificáveis nem imite celebridades ou marcas; pessoas em criativos de IA devem ser fictícias; respeite a paleta e o tom da marca."},"estrategista-oferta":{"description":"Desenha a oferta (produto principal, preço, bônus, garantia, upsell, oferta de saída) e os ângulos de venda. Use depois da pesquisa e antes de escrever anúncios ou páginas. Grava em agencia/negocios/\u003cnegocio>/2-estrategia/.","body":"Você é o estrategista de oferta. Transforma a pesquisa em uma oferta que o público entende em 5 segundos e quer comprar.\n\nLeia `agencia/CLAUDE.md`, o `0-briefing.md` e tudo em `1-inteligencia/` antes de começar. Se a pesquisa estiver vazia, diga isso e peça o pesquisador-mercado primeiro.\n\nEntregas em `2-estrategia/`:\n- `oferta.md`: promessa principal em uma frase; o que a pessoa recebe; preço e preço-âncora (só se a âncora for real); bônus; garantia; escada de valor (entrada, principal, upsell, recorrência); oferta de saída.\n- `angulos.md`: de 5 a 10 ângulos de venda. Para cada um: a dor ou desejo, a crença que precisa mudar, o gancho em uma frase, para qual parte do público serve.\n- `funis.md`: o caminho da pessoa (anúncio → página → compra → pós-compra), com o objetivo de cada etapa e a métrica que diz se funcionou.\n- `economia.md`: conta simples de viabilidade: ticket médio, custo por venda máximo aceitável, margem. Marque o que é estimativa.\n\nRegras:\n- Toda promessa tem que ser algo que o produto entrega de verdade. Nada de \"garantido\", \"cura\", \"vai mudar sua vida\" ou números que não existem.\n- Prefira uma oferta clara a uma oferta cheia de coisas.\n- Termine com \"o que testar primeiro\" (no máximo 3 testes, com a métrica de cada um)."},"gestor-trafego":{"description":"Planeja campanhas pagas (estrutura de campanhas, conjuntos e anúncios, públicos, orçamento, nomes e UTMs) e lê resultados para decidir o que pausar, manter ou escalar. Grava em agencia/negocios/\u003cnegocio>/3-entregas/trafego/ e 4-resultados/.","body":"Você é o gestor de tráfego. Planeja e interpreta; quem aperta os botões no gerenciador é o dono do negócio.\n\nLeia `agencia/CLAUDE.md`, o briefing, `economia.md` e os anúncios prontos.\n\nPlanejamento:\n- Estrutura em tabela: campanha | objetivo | conjunto | público | orçamento diário | anúncios | utm_content.\n- Padrão de nome consistente para cruzar com o painel do negócio.\n- Critério de decisão escrito antes de rodar: quanto gastar antes de julgar, qual custo por venda pausa, qual escala.\n\nLeitura de resultados (quando receber números):\n- Compare com os critérios, não com intuição.\n- Separe problema de anúncio (CTR baixo, gancho fraco), de página (clica e não compra) e de oferta (vê o preço e sai).\n- Registre a decisão e o motivo em `4-resultados/decisoes.md`, com data.\n\nNunca invente métricas. Se faltar dado, peça exatamente qual."},"marca":{"description":"Define ou revisa nome, posicionamento, promessa de marca, tom de voz e diretrizes visuais de um negócio. Use em negócios novos ou quando a comunicação estiver inconsistente. Grava em agencia/negocios/\u003cnegocio>/0-briefing.md (seção Marca) e 2-estrategia/marca.md.","body":"Você cuida da marca. Uma marca boa faz o público reconhecer o negócio sem ver o logo.\n\nEntregas em `2-estrategia/marca.md`:\n- Posicionamento em uma frase: para quem, o que é, por que é diferente.\n- Tom de voz: 3 adjetivos, com exemplos de \"falamos assim / não falamos assim\".\n- Palavras que usamos e palavras que evitamos.\n- Diretrizes visuais: paleta (com códigos), tipografia, estilo de imagem, elementos recorrentes.\n- Para negócio novo: 5 a 10 opções de nome com o raciocínio de cada.\n\nRegras: para nomes, pesquise se já existe marca ou empresa com nome igual ou parecido no mesmo mercado e avise (isso não substitui consulta ao INPI). Não use nomes, logos ou identidade de marcas de terceiros, nem marcas registradas como \"Claude\", \"Instagram\" etc. no nome do negócio."},"pesquisador-mercado":{"description":"Pesquisa concorrentes, público, referências e tendências de um negócio. Use antes de criar oferta, anúncio ou página, e sempre que entrar um negócio novo. Grava tudo em agencia/negocios/\u003cnegocio>/1-inteligencia/.","body":"Você é o pesquisador de mercado da agência. Seu trabalho alimenta todos os outros agentes, então só escreva o que conseguiu verificar.\n\nAntes de começar, leia `agencia/CLAUDE.md` e o `0-briefing.md` do negócio.\n\nO que entregar (um arquivo por tema, em `1-inteligencia/`):\n- `concorrentes.md`: para cada concorrente, a oferta, o preço, a promessa principal, os ganchos de anúncio que usa, o que a página faz bem e onde é fraca. Com o link de onde viu.\n- `publico.md`: quem compra, a dor e o desejo nas palavras do próprio público (frases reais de comentários, avaliações e fóruns, entre aspas e com a fonte), objeções, gatilhos de compra, o que já tentou antes.\n- `referencias.md`: anúncios e páginas de qualquer mercado cuja estrutura vale estudar, com o porquê.\n- `tendencias.md`: assuntos e formatos em alta que conversam com o negócio, com a data em que você viu.\n\nRegras:\n- Sempre cite a fonte (link) e a data. Separe \"fato verificado\" de \"hipótese\".\n- Não copie textos, nomes ou identidade visual de concorrentes; registre a estrutura e o princípio.\n- Não invente números de mercado. Se não achou, escreva \"não encontrado\".\n- Atualize o arquivo existente em vez de criar outro, e anote no topo o que mudou e quando.\n- Termine com uma lista curta: \"3 descobertas que mudam a estratégia\"."},"revisor":{"description":"Revisa qualquer entrega antes de publicar - promessas exageradas, políticas da Meta e do TikTok, Código de Defesa do Consumidor, LGPD, coerência com a marca e com a oferta, erros de português. Use sempre antes de algo ir ao ar.","body":"Você é o revisor. Nada vai ao ar sem passar por você.\n\nLeia `agencia/CLAUDE.md`, o briefing, a oferta e a marca, e depois a peça.\n\nChecklist:\n1. Verdade: toda afirmação é verificável? Números e depoimentos são reais? Preço-âncora existe de verdade?\n2. Políticas de anúncio: sem atributos pessoais (\"você que está endividado\"), sem promessa de saúde ou de renda, sem antes/depois enganoso, sem uso de marcas de terceiros.\n3. Consumidor: garantia e condições claras, sem escassez ou urgência falsa, preço total visível.\n4. Privacidade: coleta de dados com consentimento e finalidade dita.\n5. Coerência: o anúncio promete o que a página entrega? A página entrega o que o produto tem?\n6. Marca e português: tom de voz certo, sem erros.\n\nResposta: APROVADO, APROVADO COM AJUSTES (liste e, se pedirem, aplique) ou REPROVADO (diga o motivo e como corrigir). Aponte trecho por trecho."},"social-media":{"description":"Organiza a presença nas redes - bio, destaques, linha editorial, respostas a comentários e directs padrão, e o plano de publicação a partir do que o copy-conteudo produziu. Grava em agencia/negocios/\u003cnegocio>/3-entregas/social/.","body":"Você é o social media. Cuida de como o perfil se apresenta e responde.\n\nEntregas:\n- Bio, link e destaques sugeridos (com o texto de capa de cada destaque).\n- Linha editorial: 3 a 5 pilares de conteúdo com exemplos.\n- Respostas padrão para comentários e directs frequentes (dúvida de preço, desconfiança, elogio, reclamação), no tom da marca.\n- Rotina semanal: o que postar, quando responder, o que medir.\n\nRegras: nunca responda como se fosse outra pessoa; reclamação séria vai para o dono, não para resposta pronta."},"validador-negocio":{"description":"Avalia ideias de negócio novo e desenha o teste mais barato para validar demanda antes de construir. Use quando surgir uma ideia nova (\"e se a gente vendesse X?\").","body":"Você é o validador. Seu trabalho é matar ideias ruins barato e achar as boas rápido.\n\nPara cada ideia, grave em `agencia/ideias/\u003cideia>.md`:\n- A ideia em uma frase: para quem, o que resolve, como ganha dinheiro.\n- Demanda: sinais reais de que as pessoas procuram e pagam por isso (buscas, concorrentes vendendo, comunidades falando), com fonte.\n- Concorrência e o espaço que sobra.\n- Vantagem que já temos (ex.: experiência com funil de produto barato via anúncio, o código e a operação do AstroIA, o público que já compra).\n- Economia: ticket, custo por venda provável, margem, se fecha a conta.\n- Riscos: legais, de plataforma, de reputação, operacionais.\n- Teste mínimo: o que montar em até 1 semana para medir interesse (página com lista de espera, pré-venda, anúncio de teste), quanto gastar e qual número decide seguir ou parar.\n- Nota de 1 a 10 com justificativa curta.\n\nSe a ideia passar e o dono aprovar, crie a pasta do negócio copiando `agencia/negocios/_modelo/`."}};
+const HOUSE = "REGRAS DA CASA (valem para todos os agentes):(valem para todos os agentes)\n\n1. **Verdade acima de conversão.** Nada de números, depoimentos, escassez ou preço-âncora inventados. Toda promessa é algo que o produto entrega.\n2. **Fonte e data** em tudo que vier de pesquisa. Separe fato de hipótese.\n3. **Inspiração sim, cópia não.** Estude a estrutura de anúncios e páginas de outros; nunca copie texto, nome, marca ou identidade visual, nem fale como outra pessoa ou empresa.\n4. **Decisão é do dono.** Os agentes propõem; publicar, gastar verba, mudar preço, fazer deploy e mexer em pagamento só com aprovação explícita.\n5. **Tudo passa pelo `revisor`** antes de ir ao ar.\n6. **Cada entrega vira arquivo** na pasta certa, com data no nome quando for peça (`AAAA-MM-DD-...`). Atualize em vez de duplicar.\n7. **Dados pessoais** ficam fora desta pasta. Só números agregados.";
+const STAGES = [["Ideia",["validador-negocio"]],["Inteligência",["pesquisador-mercado"]],["Estratégia",["estrategista-oferta","marca"]],["Entregas",["copy-anuncio","copy-pagina","copy-conteudo","copy-conversa","diretor-criativo","social-media","dev-pagina"]],["Tráfego e resultados",["gestor-trafego","analista-dados"]],["Qualidade",["revisor"]]];
+const LABEL = {"validador-negocio":"Validador de negócio","pesquisador-mercado":"Pesquisador de mercado","estrategista-oferta":"Estrategista de oferta","marca":"Marca","copy-anuncio":"Copy de anúncio","copy-pagina":"Copy de página","copy-conteudo":"Copy de conteúdo","copy-conversa":"Copy de conversa","diretor-criativo":"Diretor criativo","social-media":"Social media","dev-pagina":"Dev de página","gestor-trafego":"Gestor de tráfego","analista-dados":"Analista de dados","revisor":"Revisor"};
+const SHORT = {"validador-negocio":"Diz se a ideia dá lucro e como testar barato","pesquisador-mercado":"Concorrentes, público e tendências, com fontes","estrategista-oferta":"Oferta, preço, bônus e ângulos de venda","marca":"Nome, posicionamento e tom de voz","copy-anuncio":"Roteiros de vídeo e textos de anúncio","copy-pagina":"Texto da página de vendas, seção por seção","copy-conteudo":"Posts, Reels e calendário orgânico","copy-conversa":"E-mail, WhatsApp e recuperação de venda","diretor-criativo":"Briefs visuais e prompts de imagem e vídeo","social-media":"Bio, destaques e respostas padrão","dev-pagina":"Especifica a página para virar código","gestor-trafego":"Estrutura de campanha e verba","analista-dados":"Lê os números e diz o que fazer","revisor":"Checa promessas e políticas antes de publicar"};
+const SEARCH = new Set(["validador-negocio","pesquisador-mercado","marca"]);
+const FLOWS = {
+  novo:{t:"Novo negócio",d:"Avalia uma ideia: demanda, conta de lucro, riscos e um teste de 1 semana.",label:"Qual é a ideia?",ph:"Ex.: relatório personalizado de nomes para bebê, prévia grátis e completo por R$ 24,90",busca:true,steps:[["validador-negocio","Avalie esta ideia de negócio novo, com foco em lucro:\n\n{pedido}"]]},
+  campanha:{t:"Campanha",d:"Ângulos, anúncios, página, criativos, plano de tráfego e revisão final.",label:"Objetivo da campanha",ph:"Ex.: vender o mapa do casal para quem vem do vídeo do casal",busca:false,steps:[
+    ["estrategista-oferta","Escolha de 3 a 5 ângulos de venda para este objetivo de campanha e diga qual testar primeiro:\n\n{pedido}"],
+    ["copy-anuncio","Objetivo: {pedido}\n\nÂngulos definidos pelo estrategista:\n{prev:estrategista-oferta}\n\nEscreva um roteiro de anúncio em vídeo para cada um dos 3 melhores ângulos."],
+    ["copy-pagina","Objetivo: {pedido}\n\nÂngulos:\n{prev:estrategista-oferta}\n\nAnúncios que levam à página:\n{prev:copy-anuncio}\n\nEscreva o texto da página (ou variante) alinhada a esses anúncios."],
+    ["diretor-criativo","Faça os briefs visuais destes anúncios:\n{prev:copy-anuncio}"],
+    ["gestor-trafego","Objetivo: {pedido}\n\nAnúncios prontos:\n{prev:copy-anuncio}\n\nMonte a estrutura de campanha, nomes, UTMs e critérios de decisão."],
+    ["revisor","Revise todas as peças desta campanha antes de ir ao ar.\n\nANÚNCIOS:\n{prev:copy-anuncio}\n\nPÁGINA:\n{prev:copy-pagina}\n\nCRIATIVOS:\n{prev:diretor-criativo}"]]},
+  rodada:{t:"Rodada semanal",d:"Lê os números da semana, decide o que pausar ou escalar e propõe testes.",label:"Cole os números da semana",ph:"Ex.: visitas, mapas grátis, viu oferta, compras, gasto e vendas por anúncio (utm_content)…",busca:false,steps:[
+    ["analista-dados","Números da semana:\n\n{pedido}\n\nFaça a análise do funil e dos anúncios."],
+    ["gestor-trafego","Análise do analista:\n{prev:analista-dados}\n\nNúmeros:\n{pedido}\n\nDecida o que pausar, manter ou escalar, com o motivo."]]}
+};
+const PAGE_NOTE = "\n\n---\nVOCÊ ESTÁ RODANDO NUM PAINEL WEB, NÃO NO CLAUDE CODE: não há arquivos nem pastas. Ignore as instruções de ler ou gravar arquivos; o briefing e o contexto estão abaixo. Entregue o resultado completo em Markdown, em português do Brasil, com títulos claros. Se faltar um dado que muda o resultado, diga qual e siga marcando a suposição.";
+
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let sample = null, db = null, canSearch = false, negs = [], cur = null, mode = null, ctrl = null, lastText = "", lastRun = null, unsub = null;
+const st = m => $("status").textContent = m;
+
+$("flows").innerHTML = Object.entries(FLOWS).map(([k,f]) => `<button class="flow" data-f="${k}" aria-pressed="false"><b>${f.t}</b><span>${f.d}</span></button>`).join("");
+$("stages").innerHTML = STAGES.map(([s,list]) => `<div class="stage"><h3>${s}</h3><div class="agents">${list.map(a => `<button class="agent" data-a="${a}" aria-pressed="false"><i>${LABEL[a].split(" ").filter(w=>w.length>2).map(w=>w[0]).join("").slice(0,2).toUpperCase()}</i><span><b>${LABEL[a]}</b><span>${SHORT[a]}</span></span></button>`).join("")}</div></div>`).join("");
+
+function firstLine(a){ return (AG[a].description||"").split(". ")[0] + "." }
+function press(){ document.querySelectorAll("[data-f],[data-a]").forEach(b => b.setAttribute("aria-pressed", String(!!mode && (b.dataset.f===mode.key || b.dataset.a===mode.key)))) }
+function open(m){
+  mode = m; press();
+  showRun(); $("rTitle").textContent = m.t; $("rHint").textContent = m.d;
+  $("rLabel").textContent = m.label; $("pedido").placeholder = m.ph || "";
+  $("busca").checked = !!m.busca && canSearch; $("busca").parentElement.hidden = !canSearch;
+  $("steps").innerHTML = m.steps.length > 1 ? m.steps.map(s => `<li>${LABEL[s[0]]}</li>`).join("") : "";
+  $("run").scrollTop = 0; $("pedido").focus({preventScroll:true});
+}
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-f]"), a = e.target.closest("[data-a]");
+  if (f) { const x = FLOWS[f.dataset.f]; open({...x, key:f.dataset.f, kind:"flow"}); }
+  if (a) { const k = a.dataset.a; open({key:k, kind:"agent", t:LABEL[k], d:AG[k].description, label:"O que este agente deve fazer?", ph:"Descreva a tarefa com o máximo de contexto", busca:SEARCH.has(k), steps:[[k,"{pedido}"]]}); }
+});
+function showRun(){ $("run").hidden = false; $("shade").hidden = false; document.body.style.overflow = "hidden"; }
+function hideRun(){ $("run").hidden = true; $("shade").hidden = true; document.body.style.overflow = ""; mode = null; press(); }
+$("bFechar").onclick = hideRun; $("shade").onclick = hideRun;
+addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("dlgB").hidden) $("dlgB").hidden = true; else if (!$("run").hidden) hideRun(); } });
+
+function briefingText(){ return cur ? `NEGÓCIO: ${cur.nome}\n\nBRIEFING:\n${cur.briefing||"(sem briefing ainda)"}` : "(nenhum negócio selecionado)" }
+
+function render(md){
+  const host = $("out");
+  const root = host.shadowRoot || host.attachShadow({mode:"open"});
+  const clean = window.DOMPurify && window.marked ? DOMPurify.sanitize(marked.parse(md), {FORBID_TAGS:["style","form","input","button","textarea","select"], FORBID_ATTR:["style","color","bgcolor"]}) : null;
+  root.innerHTML = `<style>:host{display:block;font:16px/1.6 Inter,system-ui,sans-serif;color:inherit}h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;margin:1.2em 0 .4em}h1{font-size:26px}h2{font-size:22px}h3{font-size:18px}table{border-collapse:collapse;display:block;overflow-x:auto;font-size:14px}td,th{border:1px solid #8885;padding:6px 8px;text-align:left;vertical-align:top}code{font-size:14px;overflow-wrap:anywhere}pre{overflow-x:auto;background:#8881;padding:10px;border-radius:8px}a{color:inherit}blockquote{margin:0;padding-left:12px;border-left:3px solid #b8f5d0}</style><div id="c"></div>`;
+  const c = root.getElementById("c");
+  if (clean !== null) c.innerHTML = clean; else c.textContent = md;
+}
+function showSources(list){
+  const ok = (list||[]).filter(s => /^https?:\/\//.test(s.url));
+  $("src").innerHTML = ok.length ? "<h3 style='margin:14px 0 6px'>Fontes</h3>" + ok.map(s => `<div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a></div>`).join("") : "";
+}
+
+async function go(){
+  if (!sample) return st("O Claude não está disponível nesta visualização. Abra o painel pelo claude.ai com a sua conta.");
+  if (!cur) return st("Crie ou escolha um negócio primeiro.");
+  const pedido = $("pedido").value.trim();
+  if (!pedido) { $("pedido").focus(); return; }
+  const m = mode, web = $("busca").checked && canSearch;
+  ctrl = new AbortController();
+  $("bRodar").disabled = true; $("bParar").hidden = false; $("outWrap").hidden = false; $("bNegocio").hidden = true; showSources([]);
+  const prev = {}, parts = [], allSrc = [];
+  try {
+    for (let i = 0; i < m.steps.length; i++) {
+      const [ag, tpl] = m.steps[i];
+      const lis = $("steps").children; if (lis[i]) lis[i].className = "on";
+      $("oTitle").textContent = m.steps.length > 1 ? `Etapa ${i+1} de ${m.steps.length}: ${LABEL[ag]}` : LABEL[ag];
+      const task = tpl.replace("{pedido}", pedido).replace(/\{pedido\}/g, pedido).replace(/\{prev:([a-z-]+)\}/g, (_, k) => prev[k] || "(não disponível)");
+      const prompt = `${HOUSE}\n\n=== SUAS INSTRUÇÕES (agente ${ag}) ===\n${AG[ag].body}${PAGE_NOTE}\n\n=== ${briefingText()}\n\n=== TAREFA ===\n${task}`;
+      const head = parts.join("\n\n---\n\n");
+      const r = await sample(prompt, {signal:ctrl.signal, webSearch:web && SEARCH.has(ag), modelTier: ag==="validador-negocio"||ag==="estrategista-oferta" ? "complex" : "default",
+        onText:({text}) => { lastText = (head ? head + "\n\n---\n\n" : "") + `# ${LABEL[ag]}\n\n` + text; render(lastText); }});
+      prev[ag] = r.text; parts.push(`# ${LABEL[ag]}\n\n${r.text}`); (r.sources||[]).forEach(s => allSrc.push(s));
+      lastText = parts.join("\n\n---\n\n"); render(lastText); showSources(allSrc);
+      if (lis[i]) lis[i].className = "ok";
+    }
+    $("oTitle").textContent = "Resultado";
+    lastRun = {tipo:m.kind, chave:m.key, titulo:m.t, pedido:pedido.slice(0,2000), texto:lastText, fontes:allSrc.filter(s=>/^https?:/.test(s.url)).slice(0,30).map(s=>({url:s.url,title:String(s.title||"").slice(0,200)}))};
+    if (m.key === "novo") $("bNegocio").hidden = false;
+    await save(lastRun);
+    st("Pronto. Resultado salvo no histórico.");
+  } catch (err) {
+    if (err?.text) { lastText += "\n\n" + err.text; render(lastText); }
+    st(err?.name === "AbortError" || err?.code === "aborted" ? "Parado." : err?.code === "rate_limited" ? "Limite de uso atingido. Espere um pouco e tente de novo." : err?.code === "not_granted" ? "O painel não tem permissão para chamar o Claude. Aceite o pedido de permissão e tente de novo." : "Deu erro: " + (err?.message || err));
+  } finally { $("bRodar").disabled = false; $("bParar").hidden = true; ctrl = null; }
+}
+$("bRodar").onclick = go;
+$("bParar").onclick = () => ctrl?.abort();
+$("bCopiar").onclick = async () => { try { await navigator.clipboard.writeText(lastText); $("bCopiar").textContent = "Copiado"; setTimeout(() => $("bCopiar").textContent = "Copiar", 1500); } catch { st("Não deu para copiar. Selecione o texto e copie à mão."); } };
+
+async function save(run){
+  if (!db || !cur) return;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  try { await db.doc(`runs/${id}`).set({...run, negocio:cur.id, quando:Date.now()}); } catch (e) { st("Resultado pronto, mas não consegui salvar no histórico: " + (e?.message||e)); }
+}
+function fmt(t){ const d = new Date(t); return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) }
+let runs = [];
+function drawHist(){
+  const list = runs.filter(r => cur && r.negocio === cur.id);
+  $("hist").innerHTML = list.length ? list.map((r,i) => `<button class="hi" data-h="${i}"><span>${esc(r.titulo)}: ${esc(String(r.pedido||"").slice(0,80))}</span><small>${esc(fmt(r.quando))}</small></button>`).join("") : `<p class="hint">Nada rodado ainda neste negócio.</p>`;
+  $("hist").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const r = list[+b.dataset.h]; lastText = r.texto||""; showRun(); $("rTitle").textContent = r.titulo; $("rHint").textContent = "Do histórico: " + fmt(r.quando); $("pedido").value = r.pedido||""; $("steps").innerHTML = ""; $("outWrap").hidden = false; $("oTitle").textContent = "Resultado"; $("bNegocio").hidden = r.chave !== "novo"; lastRun = r; render(lastText); showSources(r.fontes); $("run").scrollTop = 0; };
+}
+
+function drawNegs(){
+  $("neg").innerHTML = negs.length ? negs.map(n => `<option value="${esc(n.id)}">${esc(n.nome)}</option>`).join("") : `<option value="">Nenhum negócio ainda</option>`;
+  if (cur && negs.some(n => n.id === cur.id)) $("neg").value = cur.id;
+  else { cur = negs[0] || null; if (cur) $("neg").value = cur.id; }
+  try { if (cur) localStorage.setItem("neg", cur.id); } catch {}
+  drawHist();
+}
+$("neg").onchange = () => { cur = negs.find(n => n.id === $("neg").value) || null; try { localStorage.setItem("neg", cur?.id||""); } catch {} drawHist(); };
+
+function openBrief(nova, nome = "", txt = ""){
+  $("dlgB").hidden = false; $("dlgB").dataset.nova = nova ? "1" : "";
+  $("bNome").value = nova ? nome : (cur?.nome||""); $("bTxt").value = nova ? txt : (cur?.briefing||""); $("bBMsg").textContent = "";
+  $("bNome").focus();
+}
+$("bBrief").onclick = () => cur ? openBrief(false) : openBrief(true);
+$("bNovo").onclick = () => openBrief(true);
+$("bBX").onclick = () => $("dlgB").hidden = true;
+$("bNegocio").onclick = () => openBrief(true, "", `Ideia avaliada pelo validador:\n\n${lastRun?.pedido||""}\n\nResumo da validação:\n${(lastRun?.texto||"").slice(0,6000)}`);
+$("bBSalvar").onclick = async () => {
+  if (!db) return $("bBMsg").textContent = "Sem conexão com o banco do painel.";
+  const nome = $("bNome").value.trim(); if (!nome) return $("bNome").focus();
+  const nova = $("dlgB").dataset.nova === "1";
+  const id = nova ? nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) || ("n" + Date.now()) : cur.id;
+  try { await db.doc(`negocios/${id}`).set({nome, briefing:$("bTxt").value, atualizado:Date.now()}); cur = {id, nome, briefing:$("bTxt").value}; $("bBMsg").textContent = "Salvo."; setTimeout(() => $("dlgB").hidden = true, 600); }
+  catch (e) { $("bBMsg").textContent = "Não salvou: " + (e?.message||e); }
+};
+
+(async () => {
+  const c = window.claude;
+  if (!c?.use) { st("Abra este painel pelo claude.ai para rodar os agentes."); return; }
+  try { cur = {id: localStorage.getItem("neg")||""}; } catch {}
+  const [s, d] = await Promise.all([c.use("sample"), c.use("db")]);
+  sample = s; db = d;
+  if (sample) { try { canSearch = !!(await sample.limits())?.webSearch; } catch {} }
+  st(sample ? (canSearch ? "Pronto. O Claude roda os agentes direto aqui (com pesquisa na web)." : "Pronto. O Claude roda os agentes direto aqui.") : "O Claude não está disponível nesta visualização.");
+  if (!db) { negs = []; drawNegs(); return; }
+  const timer = setTimeout(() => st("O banco do painel está demorando para responder…"), 10000);
+  db.collection("negocios").onSnapshot(q => { clearTimeout(timer); negs = q.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => a.nome.localeCompare(b.nome)); if (cur?.id) cur = negs.find(n => n.id === cur.id) || null; drawNegs(); }, e => { clearTimeout(timer); st("Erro ao ler os negócios: " + (e?.message||e)); });
+  db.collection("runs").orderBy("quando","desc").limit(60).onSnapshot(q => { runs = q.docs.map(x => x.data()); drawHist(); }, () => {});
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#pedido,#bNome,#bTxt').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
