@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel da agência</title>
-<meta name="claude:search" content="Painel de controle de uma agência de agentes de marketing. Botões rodam fluxos (novo negócio, campanha, rodada semanal) e 14 agentes especializados, cada um chamando o Claude com o briefing do negócio; o resultado aparece na página e fica num histórico. Visual preto e branco com um campo verde-menta, cartões de agentes e um painel lateral onde o resultado aparece, parecido com um painel de automação ou um launcher de tarefas.">
+<meta name="claude:search" content="Painel de controle de uma agência de agentes de marketing. Botões rodam fluxos (novo negócio, campanha, rodada semanal) e 14 agentes especializados, cada um chamando o Claude com o briefing do negócio; o resultado aparece na página e fica num histórico. Visual escuro no topo com um mapa do andamento dos agentes, cartão de próximo passo em verde-menta, abas por etapa, busca, cartões de agentes com status e um painel lateral onde o resultado aparece, parecido com um painel de automação ou um launcher de tarefas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -67,28 +67,79 @@ button:disabled{opacity:.5;cursor:default}
 .dlg>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;width:min(760px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
 .dlg textarea{min-height:44vh}
 .warn{background:var(--card);border-left:4px solid var(--mint);padding:10px 14px;border-radius:8px;font-size:15px}
+
+.top{background:#0b0b0b;color:#fff}
+.top p{color:#d6d6d6}
+.top label{color:#b8f5d0}
+.top select{background:#1a1a1a;color:#fff;border-color:#333}
+.top button{background:var(--mint);color:var(--minti)}
+.top button.ghost{background:transparent;color:#fff;border:1px solid #444}
+.top button.ghost:hover{border-color:var(--mint);color:var(--mint)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.pipe{background:#141414;border:1px solid #262626;border-radius:20px;padding:18px}
+.prog b{font-family:"Space Grotesk",sans-serif;font-size:30px;color:var(--mint);display:block;line-height:1}
+.prog span{font-size:14px;color:#a3a3a3}
+.pbar{height:8px;border-radius:99px;background:#262626;margin:12px 0 16px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--mint);border-radius:99px;transition:width .6s}
+.cols{display:grid;gap:10px}
+.col{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:start}
+@media(max-width:480px){.col{grid-template-columns:minmax(0,1fr)}}
+.col small{font-size:12px;color:#a3a3a3;padding-top:8px}
+.col div{display:flex;flex-wrap:wrap;gap:6px}
+.col button{display:flex;align-items:center;gap:6px;min-height:32px;padding:5px 10px;border-radius:99px;background:#1f1f1f;color:#e5e5e5;border:1px solid #2c2c2c;font-size:12px;font-weight:600}
+.col button::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:2px solid #555}
+.col button.done{background:#10281c;border-color:#1f5c3d;color:var(--mint)}.col button.done::before{background:var(--mint);border-color:var(--mint)}
+.col button:hover{border-color:var(--mint)}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--mint);color:var(--minti);border-radius:20px;padding:18px 20px;margin-bottom:8px}
+.next small{font-weight:600;font-size:13px}.next h3{font-size:22px;margin:4px 0}.next p{margin:0;font-size:15px}
+.next button{background:#0b0b0b;color:#fff;border:0;padding:12px 20px}
+@media(max-width:560px){.next{grid-template-columns:minmax(0,1fr)}}
+.sec{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-top:36px}
+.sec input{width:min(260px,100%)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px}
+.tabs button{flex:none;border-radius:99px;min-height:38px;padding:6px 14px;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--acci);border-color:transparent}
+.agents{margin-top:10px}
+.agent{position:relative;box-shadow:0 1px 0 var(--line)}
+@media (prefers-reduced-motion:no-preference){.agent:hover,.flow:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0000001a}}
+.agent em{display:inline-block;margin-top:6px;font-style:normal;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--card);color:var(--mute);border:1px solid var(--line)}
+.agent em.ok{background:var(--mint);color:var(--minti);border-color:transparent}
+.flow{position:relative;overflow:hidden}
+.flow small{display:block;margin-top:10px;font-size:13px;color:var(--mute)}
+.flow[aria-pressed=true] small{color:inherit;opacity:.8}
+.hist{position:relative;padding-left:18px;border-left:2px solid var(--line)}
+.hi{position:relative}.hi::before{content:"";position:absolute;left:-26px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--mint);border:2px solid var(--bg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:#0b0b0b;color:#fff;border:1px solid #333;padding:12px 18px;border-radius:12px;z-index:20;max-width:min(520px,calc(100% - 32px));font-size:15px;transition:transform .3s}
+.toast.on{transform:translate(-50%,0)}
 @media (prefers-reduced-motion:no-preference){.steps li.on{animation:p 1.2s infinite alternate}@keyframes p{to{opacity:.55}}}
 </style>
 </head>
 <body>
-<header class="band top"><div class="wrap">
-  <h1>Painel da agência</h1>
-  <p>Escolha o negócio, clique num fluxo ou num agente e aperte Rodar. Cada agente já sabe o que fazer com o briefing e com o que os outros agentes produziram; contexto extra é opcional.</p>
-  <div class="bar">
-    <div style="flex:1 1 220px"><label for="neg">Negócio</label><select id="neg"></select></div>
-    <button id="bBrief" class="ghost">Briefing</button>
-    <button id="bNovo" class="ghost">+ Negócio</button>
+<header class="band top"><div class="wrap hero">
+  <div class="hl">
+    <h1>Painel da agência</h1>
+    <p>Clique num agente e aperte Rodar. Cada um já sabe o que fazer com o briefing e com o que os outros produziram.</p>
+    <div class="bar">
+      <div style="flex:1 1 200px"><label for="neg">Negócio</label><select id="neg"></select></div>
+      <button id="bBrief" class="ghost">Briefing</button>
+      <button id="bNovo" class="ghost">+ Negócio</button>
+    </div>
+  </div>
+  <div class="pipe" aria-label="Andamento da agência">
+    <div class="prog"><b id="pNum">0 de 14</b><span>agentes já trabalharam neste negócio</span><div class="pbar"><i id="pBar"></i></div></div>
+    <div class="cols" id="pipe"></div>
   </div>
 </div></header>
 
 <main class="band"><div class="wrap">
-  <p class="warn" id="status">Conectando ao Claude…</p>
+  <div class="next" id="next"></div>
 
-  <h2 style="margin-top:22px">Fluxos</h2>
+  <div class="sec"><h2>Fluxos</h2><span class="hint">várias etapas em sequência, um agente passando para o outro</span></div>
   <div class="flows" id="flows"></div>
 
-  <h2 style="margin-top:34px">Agentes</h2>
-  <div class="stages" id="stages"></div>
+  <div class="sec"><h2>Agentes</h2><input id="q" type="search" placeholder="Buscar agente" aria-label="Buscar agente"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="agents" id="agents"></div>
 
   <div class="shade" id="shade" hidden></div>
   <section class="run" id="run" hidden aria-live="polite" role="dialog" aria-labelledby="rTitle">
@@ -110,9 +161,10 @@ button:disabled{opacity:.5;cursor:default}
     </div>
   </section>
 
-  <h2 style="margin-top:34px">Histórico</h2>
+  <div class="sec"><h2>Histórico</h2></div>
   <div class="hist" id="hist"><p class="hint">Nada rodado ainda neste negócio.</p></div>
 </div></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="dlg" id="dlgB" hidden><div>
   <div class="row" style="justify-content:space-between"><h2>Briefing</h2><button id="bBX">Fechar</button></div>
@@ -150,13 +202,35 @@ const PAGE_NOTE = "\n\n---\nVOCÊ ESTÁ RODANDO NUM PAINEL WEB, NÃO NO CLAUDE C
 const $ = i => document.getElementById(i);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let sample = null, db = null, canSearch = false, negs = [], cur = null, mode = null, ctrl = null, lastText = "", lastRun = null, unsub = null;
-const st = m => $("status").textContent = m;
+let toastT; const st = m => { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 4500); };
+const STAGE_OF = Object.fromEntries(STAGES.flatMap(([s,l]) => l.map(a => [a,s])));
+const ORDER = ["pesquisador-mercado","estrategista-oferta","marca","copy-anuncio","copy-pagina","diretor-criativo","gestor-trafego","copy-conversa","copy-conteudo","social-media","revisor","analista-dados","dev-pagina","validador-negocio"];
+const WHY = {"pesquisador-mercado":"Tudo começa por entender concorrentes e público: os outros agentes usam essa pesquisa.","estrategista-oferta":"Com a pesquisa pronta, a oferta e os ângulos de venda guiam anúncios e página.","marca":"Tom de voz e posicionamento deixam anúncios e conteúdo com a mesma cara.","copy-anuncio":"Hora dos anúncios: um lote de conceitos diferentes para testar.","copy-pagina":"A página precisa continuar a conversa dos anúncios novos.","diretor-criativo":"Transforme os roteiros em criativos prontos para gravar ou gerar.","gestor-trafego":"Com anúncios prontos, falta o plano de verba e de testes.","copy-conversa":"Recuperar quem gerou o Pix e não pagou costuma ser o dinheiro mais fácil.","copy-conteudo":"Conteúdo orgânico aquece o público e barateia os anúncios.","social-media":"Quem vê o anúncio visita o perfil: ele precisa passar confiança.","revisor":"Antes de ir ao ar, revise tudo contra políticas e promessas.","analista-dados":"Cole os números da semana e descubra onde está o vazamento.","dev-pagina":"Melhorias técnicas de conversão na página.","validador-negocio":"Tudo rodou: que tal avaliar o próximo negócio?"};
+let tab = "Todos";
 
-$("flows").innerHTML = Object.entries(FLOWS).map(([k,f]) => `<button class="flow" data-f="${k}" aria-pressed="false"><b>${f.t}</b><span>${f.d}</span></button>`).join("");
-$("stages").innerHTML = STAGES.map(([s,list]) => `<div class="stage"><h3>${s}</h3><div class="agents">${list.map(a => `<button class="agent" data-a="${a}" aria-pressed="false"><i>${LABEL[a].split(" ").filter(w=>w.length>2).map(w=>w[0]).join("").slice(0,2).toUpperCase()}</i><span><b>${LABEL[a]}</b><span>${SHORT[a]}</span></span></button>`).join("")}</div></div>`).join("");
+$("flows").innerHTML = Object.entries(FLOWS).map(([k,f]) => `<button class="flow" data-f="${k}" aria-pressed="false"><b>${f.t}</b><span>${f.d}</span><small>${f.steps.length > 1 ? f.steps.map(x => LABEL[x[0]]).join(" → ") : LABEL[f.steps[0][0]]}</small></button>`).join("");
+const ini = a => LABEL[a].split(" ").filter(w=>w.length>2).map(w=>w[0]).join("").slice(0,2).toUpperCase();
+$("tabs").innerHTML = ["Todos",...STAGES.map(x => x[0])].map(t => `<button role="tab" data-t="${t}" aria-selected="${t==="Todos"}">${t}</button>`).join("");
+$("pipe").innerHTML = STAGES.map(([s,l]) => `<div class="col"><small>${s}</small><div>${l.map(a => `<button data-a="${a}" title="${LABEL[a]}">${LABEL[a].replace(/^(Copy|Gestor|Analista|Dev|Diretor|Estrategista|Pesquisador|Validador) de /,"$1 ").replace("Copy ","").replace(/^./,c=>c.toUpperCase())}</button>`).join("")}</div></div>`).join("");
+function drawAgents(){
+  const q = $("q").value.trim().toLowerCase();
+  const list = STAGES.flatMap(x => x[1]).filter(a => (tab === "Todos" || STAGE_OF[a] === tab) && (!q || (LABEL[a]+" "+SHORT[a]).toLowerCase().includes(q)));
+  $("agents").innerHTML = list.length ? list.map(a => { const x = latest(a); return `<button class="agent" data-a="${a}" aria-pressed="${mode?.key===a}"><i>${ini(a)}</i><span><b>${LABEL[a]}</b><span>${SHORT[a]}</span><em class="${x?"ok":""}">${x ? "Feito em " + fmt(x.q).slice(0,5) : "Ainda não rodou"}</em></span></button>`; }).join("") : `<p class="hint">Nenhum agente encontrado.</p>`;
+}
+function drawStatus(){
+  const done = ORDER.filter(a => latest(a));
+  $("pNum").textContent = `${done.length} de ${ORDER.length}`; $("pBar").style.width = (done.length / ORDER.length * 100) + "%";
+  document.querySelectorAll("#pipe [data-a]").forEach(b => { const x = latest(b.dataset.a); b.classList.toggle("done", !!x); b.title = LABEL[b.dataset.a] + (x ? " · feito em " + fmt(x.q) : " · ainda não rodou"); });
+  const nx = ORDER.find(a => !latest(a)) || "analista-dados";
+  $("next").innerHTML = cur ? `<div><small>Próximo passo sugerido para ${esc(cur.nome)}</small><h3>${LABEL[nx]}</h3><p>${WHY[nx]}</p></div><button data-a="${nx}">Abrir agente</button>` : `<div><small>Comece por aqui</small><h3>Cadastre o seu primeiro negócio</h3><p>O briefing é o que faz os agentes acertarem.</p></div><button id="bNext0">+ Negócio</button>`;
+  $("bNext0")?.addEventListener("click", () => openBrief(true));
+  drawAgents();
+}
+$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; $("tabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b))); drawAgents(); };
+$("q").oninput = drawAgents;
 
 function firstLine(a){ return (AG[a].description||"").split(". ")[0] + "." }
-function press(){ document.querySelectorAll("[data-f],[data-a]").forEach(b => b.setAttribute("aria-pressed", String(!!mode && (b.dataset.f===mode.key || b.dataset.a===mode.key)))) }
+function press(){ document.querySelectorAll(".flow[data-f],.agent[data-a]").forEach(b => b.setAttribute("aria-pressed", String(!!mode && (b.dataset.f===mode.key || b.dataset.a===mode.key)))) }
 function open(m){
   mode = m; press();
   showRun(); $("rTitle").textContent = m.t; $("rHint").textContent = m.d;
@@ -246,6 +320,7 @@ let runs = [];
 function drawHist(){
   const list = runs.filter(r => cur && r.negocio === cur.id);
   $("hist").innerHTML = list.length ? list.map((r,i) => `<button class="hi" data-h="${i}"><span>${esc(r.titulo)}: ${esc(String(r.pedido||"").slice(0,80))}</span><small>${esc(fmt(r.quando))}</small></button>`).join("") : `<p class="hint">Nada rodado ainda neste negócio.</p>`;
+  drawStatus();
   $("hist").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const r = list[+b.dataset.h]; lastText = r.texto||""; showRun(); $("rTitle").textContent = r.titulo; $("rHint").textContent = "Do histórico: " + fmt(r.quando); $("pedido").value = r.pedido === "Tarefa padrão" ? "" : (r.pedido||""); $("rTask").textContent = r.pedido === "Tarefa padrão" ? "Tarefa padrão" : "Com contexto extra"; $("rUses").textContent = ""; $("steps").innerHTML = ""; $("outWrap").hidden = false; $("oTitle").textContent = "Resultado"; $("bNegocio").hidden = r.chave !== "novo"; lastRun = r; render(lastText); showSources(r.fontes); $("run").scrollTop = 0; };
 }
 
@@ -276,6 +351,7 @@ $("bBSalvar").onclick = async () => {
   catch (e) { $("bBMsg").textContent = "Não salvou: " + (e?.message||e); }
 };
 
+drawStatus();
 (async () => {
   const c = window.claude;
   if (!c?.use) { st("Abra este painel pelo claude.ai para rodar os agentes."); return; }
