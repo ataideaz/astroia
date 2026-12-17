@@ -50,6 +50,8 @@ button:disabled{opacity:.5;cursor:default}
 .run .outbox{max-height:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .hint{color:var(--mute);font-size:14px;margin:0}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.task b{font-size:13px}.task p{margin:4px 0 0}
+.ctxb{align-self:flex-start;background:transparent;border:1px dashed var(--line);font-weight:500}
 .steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0}
 .steps li{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .steps li.on{background:var(--mint);color:var(--minti);border-color:transparent}
@@ -71,7 +73,7 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <header class="band top"><div class="wrap">
   <h1>Painel da agência</h1>
-  <p>Escolha o negócio, clique num fluxo ou num agente e aperte Rodar. O Claude trabalha com o briefing do negócio, e o resultado aparece na hora e fica salvo no histórico.</p>
+  <p>Escolha o negócio, clique num fluxo ou num agente e aperte Rodar. Cada agente já sabe o que fazer com o briefing e com o que os outros agentes produziram; contexto extra é opcional.</p>
   <div class="bar">
     <div style="flex:1 1 220px"><label for="neg">Negócio</label><select id="neg"></select></div>
     <button id="bBrief" class="ghost">Briefing</button>
@@ -92,7 +94,9 @@ button:disabled{opacity:.5;cursor:default}
   <section class="run" id="run" hidden aria-live="polite" role="dialog" aria-labelledby="rTitle">
     <div class="row" style="justify-content:space-between"><h2 id="rTitle"></h2><button id="bFechar">Fechar</button></div>
     <p class="hint" id="rHint"></p>
-    <div><label for="pedido" id="rLabel">Pedido</label><textarea id="pedido"></textarea></div>
+    <div class="task"><b>O que vai fazer</b><p id="rTask"></p><p class="hint" id="rUses"></p></div>
+    <button id="bCtx" class="ctxb" aria-expanded="false">+ Adicionar contexto (opcional)</button>
+    <div id="ctxBox" hidden><label for="pedido" id="rLabel">Contexto extra</label><textarea id="pedido"></textarea></div>
     <div class="row">
       <button class="pri" id="bRodar">Rodar</button>
       <button id="bParar" hidden>Parar</button>
@@ -118,7 +122,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="row"><button class="pri" id="bBSalvar">Salvar briefing</button><span class="hint" id="bBMsg"></span></div>
 </div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script>
 {
@@ -129,16 +133,16 @@ const LABEL = {"validador-negocio":"Validador de negócio","pesquisador-mercado"
 const SHORT = {"validador-negocio":"Diz se a ideia dá lucro e como testar barato","pesquisador-mercado":"Concorrentes, público e tendências, com fontes","estrategista-oferta":"Oferta, preço, bônus e ângulos de venda","marca":"Nome, posicionamento e tom de voz","copy-anuncio":"Roteiros de vídeo e textos de anúncio","copy-pagina":"Texto da página de vendas, seção por seção","copy-conteudo":"Posts, Reels e calendário orgânico","copy-conversa":"E-mail, WhatsApp e recuperação de venda","diretor-criativo":"Briefs visuais e prompts de imagem e vídeo","social-media":"Bio, destaques e respostas padrão","dev-pagina":"Especifica a página para virar código","gestor-trafego":"Estrutura de campanha e verba","analista-dados":"Lê os números e diz o que fazer","revisor":"Checa promessas e políticas antes de publicar"};
 const SEARCH = new Set(["validador-negocio","pesquisador-mercado","marca"]);
 const FLOWS = {
-  novo:{t:"Novo negócio",d:"Avalia uma ideia: demanda, conta de lucro, riscos e um teste de 1 semana.",label:"Qual é a ideia?",ph:"Ex.: relatório personalizado de nomes para bebê, prévia grátis e completo por R$ 24,90",busca:true,steps:[["validador-negocio","Avalie esta ideia de negócio novo, com foco em lucro:\n\n{pedido}"]]},
-  campanha:{t:"Campanha",d:"Ângulos, anúncios, página, criativos, plano de tráfego e revisão final.",label:"Objetivo da campanha",ph:"Ex.: vender o mapa do casal para quem vem do vídeo do casal",busca:false,steps:[
-    ["estrategista-oferta","Escolha de 3 a 5 ângulos de venda para este objetivo de campanha e diga qual testar primeiro:\n\n{pedido}"],
+  novo:{t:"Novo negócio",d:"Avalia uma ideia: demanda, conta de lucro, riscos e um teste de 1 semana.",label:"Tem uma ideia? Descreva (opcional)",ph:"Ex.: relatório personalizado de nomes para bebê, prévia grátis e completo por R$ 24,90",padrao:"Proponho 5 ideias de negócio digital que aproveitam o que este negócio já tem, avalio cada uma pelo potencial de lucro e aprofundo a melhor, com um teste de 7 dias. Se você escrever uma ideia no contexto, avalio só ela.",busca:true,steps:[["validador-negocio","{pedido}"]]},
+  campanha:{t:"Campanha",d:"Ângulos, anúncios, página, criativos, plano de tráfego e revisão final.",label:"Objetivo ou público específico (opcional)",ph:"Ex.: vender o mapa do casal para quem vem do vídeo do casal",padrao:"Campanha completa para o produto principal do briefing: ângulos de venda, 3 roteiros de anúncio, texto da página, briefs visuais, plano de tráfego e revisão final.",busca:false,steps:[
+    ["estrategista-oferta","Escolha de 3 a 5 ângulos de venda para esta campanha e diga qual testar primeiro.\n\nObjetivo: {pedido}"],
     ["copy-anuncio","Objetivo: {pedido}\n\nÂngulos definidos pelo estrategista:\n{prev:estrategista-oferta}\n\nEscreva um roteiro de anúncio em vídeo para cada um dos 3 melhores ângulos."],
     ["copy-pagina","Objetivo: {pedido}\n\nÂngulos:\n{prev:estrategista-oferta}\n\nAnúncios que levam à página:\n{prev:copy-anuncio}\n\nEscreva o texto da página (ou variante) alinhada a esses anúncios."],
     ["diretor-criativo","Faça os briefs visuais destes anúncios:\n{prev:copy-anuncio}"],
     ["gestor-trafego","Objetivo: {pedido}\n\nAnúncios prontos:\n{prev:copy-anuncio}\n\nMonte a estrutura de campanha, nomes, UTMs e critérios de decisão."],
     ["revisor","Revise todas as peças desta campanha antes de ir ao ar.\n\nANÚNCIOS:\n{prev:copy-anuncio}\n\nPÁGINA:\n{prev:copy-pagina}\n\nCRIATIVOS:\n{prev:diretor-criativo}"]]},
-  rodada:{t:"Rodada semanal",d:"Lê os números da semana, decide o que pausar ou escalar e propõe testes.",label:"Cole os números da semana",ph:"Ex.: visitas, mapas grátis, viu oferta, compras, gasto e vendas por anúncio (utm_content)…",busca:false,steps:[
-    ["analista-dados","Números da semana:\n\n{pedido}\n\nFaça a análise do funil e dos anúncios."],
+  rodada:{t:"Rodada semanal",d:"Lê os números da semana, decide o que pausar ou escalar e propõe testes.",label:"Cole os números da semana (recomendado)",ph:"Ex.: visitas, mapas grátis, viu oferta, compras, gasto e vendas por anúncio (utm_content)…",padrao:"Analiso o funil com os números que você colar (ou os do briefing), digo onde está o maior vazamento e decido o que pausar, manter ou escalar. Sem números, entrego a planilha exata do que coletar.",busca:false,steps:[
+    ["analista-dados","Números e contexto da semana:\n\n{pedido}\n\nFaça a análise do funil e dos anúncios."],
     ["gestor-trafego","Análise do analista:\n{prev:analista-dados}\n\nNúmeros:\n{pedido}\n\nDecida o que pausar, manter ou escalar, com o motivo."]]}
 };
 const PAGE_NOTE = "\n\n---\nVOCÊ ESTÁ RODANDO NUM PAINEL WEB, NÃO NO CLAUDE CODE: não há arquivos nem pastas. Ignore as instruções de ler ou gravar arquivos; o briefing e o contexto estão abaixo. Entregue o resultado completo em Markdown, em português do Brasil, com títulos claros. Se faltar um dado que muda o resultado, diga qual e siga marcando a suposição.";
@@ -157,6 +161,8 @@ function open(m){
   mode = m; press();
   showRun(); $("rTitle").textContent = m.t; $("rHint").textContent = m.d;
   $("rLabel").textContent = m.label; $("pedido").placeholder = m.ph || "";
+  $("rTask").textContent = m.padrao; const u = usesFor(m); $("rUses").textContent = u.length ? "Usa também o último resultado de: " + u.map(x => LABEL[x.k] + " (" + fmt(x.q).split(" ")[0] + ")").join(", ") : "";
+  const hasCtx = !!$("pedido").value.trim(); $("ctxBox").hidden = !hasCtx; $("bCtx").setAttribute("aria-expanded", String(hasCtx)); $("bCtx").hidden = hasCtx;
   $("busca").checked = !!m.busca && canSearch; $("busca").parentElement.hidden = !canSearch;
   $("steps").innerHTML = m.steps.length > 1 ? m.steps.map(s => `<li>${LABEL[s[0]]}</li>`).join("") : "";
   $("run").scrollTop = 0; $("pedido").focus({preventScroll:true});
@@ -164,10 +170,11 @@ function open(m){
 document.addEventListener("click", e => {
   const f = e.target.closest("[data-f]"), a = e.target.closest("[data-a]");
   if (f) { const x = FLOWS[f.dataset.f]; open({...x, key:f.dataset.f, kind:"flow"}); }
-  if (a) { const k = a.dataset.a; open({key:k, kind:"agent", t:LABEL[k], d:AG[k].description, label:"O que este agente deve fazer?", ph:"Descreva a tarefa com o máximo de contexto", busca:SEARCH.has(k), steps:[[k,"{pedido}"]]}); }
+  if (a) { const k = a.dataset.a; open({key:k, kind:"agent", t:LABEL[k], d:SHORT[k], label:"Contexto extra", ph:"Ex.: foque no público do casal; use o preço de R$ 19,90; o anúncio vencedor foi o X…", padrao:AG[k].padrao, busca:SEARCH.has(k), steps:[[k,"{pedido}"]]}); }
 });
 function showRun(){ $("run").hidden = false; $("shade").hidden = false; document.body.style.overflow = "hidden"; }
 function hideRun(){ $("run").hidden = true; $("shade").hidden = true; document.body.style.overflow = ""; mode = null; press(); }
+$("bCtx").onclick = () => { $("ctxBox").hidden = false; $("bCtx").hidden = true; $("pedido").focus(); };
 $("bFechar").onclick = hideRun; $("shade").onclick = hideRun;
 addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("dlgB").hidden) $("dlgB").hidden = true; else if (!$("run").hidden) hideRun(); } });
 
@@ -189,8 +196,7 @@ function showSources(list){
 async function go(){
   if (!sample) return st("O Claude não está disponível nesta visualização. Abra o painel pelo claude.ai com a sua conta.");
   if (!cur) return st("Crie ou escolha um negócio primeiro.");
-  const pedido = $("pedido").value.trim();
-  if (!pedido) { $("pedido").focus(); return; }
+  const extra = $("pedido").value.trim();
   const m = mode, web = $("busca").checked && canSearch;
   ctrl = new AbortController();
   $("bRodar").disabled = true; $("bParar").hidden = false; $("outWrap").hidden = false; $("bNegocio").hidden = true; showSources([]);
@@ -200,8 +206,11 @@ async function go(){
       const [ag, tpl] = m.steps[i];
       const lis = $("steps").children; if (lis[i]) lis[i].className = "on";
       $("oTitle").textContent = m.steps.length > 1 ? `Etapa ${i+1} de ${m.steps.length}: ${LABEL[ag]}` : LABEL[ag];
-      const task = tpl.replace("{pedido}", pedido).replace(/\{pedido\}/g, pedido).replace(/\{prev:([a-z-]+)\}/g, (_, k) => prev[k] || "(não disponível)");
-      const prompt = `${HOUSE}\n\n=== SUAS INSTRUÇÕES (agente ${ag}) ===\n${AG[ag].body}${PAGE_NOTE}\n\n=== ${briefingText()}\n\n=== TAREFA ===\n${task}`;
+      const base = m.kind === "agent" ? "Faça a sua tarefa padrão (descrita nas suas instruções) para este negócio." : (m.key === "novo" && !extra ? "Não há ideia definida: faça a sua tarefa padrão (proponha 5 ideias que aproveitem os ativos do negócio, avalie e aprofunde a melhor)." : (extra || "o produto principal do briefing"));
+      const pedido = m.kind === "agent" ? base + (extra ? "\n\nCONTEXTO EXTRA DO DONO (tem prioridade):\n" + extra : "") : (m.key === "novo" && extra ? "Avalie esta ideia de negócio novo, com foco em lucro:\n\n" + extra : base);
+      const task = tpl.replace(/\{pedido\}/g, pedido).replace(/\{prev:([a-z-]+)\}/g, (_, k) => prev[k] || "(não disponível)");
+      const ups = upstream(ag, prev).map(x => `--- Último resultado de ${LABEL[x.k]} (${fmt(x.q)}) ---\n${x.t.slice(0,5000)}`).join("\n\n");
+      const prompt = `${HOUSE}\n\n=== SUAS INSTRUÇÕES (agente ${ag}) ===\n${AG[ag].body}${PAGE_NOTE}\n\n=== ${briefingText()}${ups ? "\n\n=== O QUE OS OUTROS AGENTES JÁ PRODUZIRAM PARA ESTE NEGÓCIO (use como base) ===\n" + ups : ""}\n\n=== TAREFA ===\n${task}`;
       const head = parts.join("\n\n---\n\n");
       const r = await sample(prompt, {signal:ctrl.signal, webSearch:web && SEARCH.has(ag), modelTier: ag==="validador-negocio"||ag==="estrategista-oferta" ? "complex" : "default",
         onText:({text}) => { lastText = (head ? head + "\n\n---\n\n" : "") + `# ${LABEL[ag]}\n\n` + text; render(lastText); }});
@@ -210,7 +219,7 @@ async function go(){
       if (lis[i]) lis[i].className = "ok";
     }
     $("oTitle").textContent = "Resultado";
-    lastRun = {tipo:m.kind, chave:m.key, titulo:m.t, pedido:pedido.slice(0,2000), texto:lastText, fontes:allSrc.filter(s=>/^https?:/.test(s.url)).slice(0,30).map(s=>({url:s.url,title:String(s.title||"").slice(0,200)}))};
+    lastRun = {tipo:m.kind, chave:m.key, titulo:m.t, pedido:(extra||"Tarefa padrão").slice(0,2000), texto:lastText, partes:Object.fromEntries(Object.entries(prev).map(([k,v]) => [k, v.slice(0,8000)])), fontes:allSrc.filter(s=>/^https?:/.test(s.url)).slice(0,30).map(s=>({url:s.url,title:String(s.title||"").slice(0,200)}))};
     if (m.key === "novo") $("bNegocio").hidden = false;
     await save(lastRun);
     st("Pronto. Resultado salvo no histórico.");
@@ -228,12 +237,16 @@ async function save(run){
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   try { await db.doc(`runs/${id}`).set({...run, negocio:cur.id, quando:Date.now()}); } catch (e) { st("Resultado pronto, mas não consegui salvar no histórico: " + (e?.message||e)); }
 }
+const DEP = {"estrategista-oferta":["pesquisador-mercado"],"marca":["pesquisador-mercado"],"copy-anuncio":["pesquisador-mercado","estrategista-oferta","marca"],"copy-pagina":["pesquisador-mercado","estrategista-oferta","marca","copy-anuncio"],"copy-conteudo":["pesquisador-mercado","marca"],"copy-conversa":["estrategista-oferta","marca"],"diretor-criativo":["copy-anuncio","marca"],"social-media":["marca","copy-conteudo"],"dev-pagina":["copy-pagina"],"gestor-trafego":["estrategista-oferta","copy-anuncio"],"revisor":["copy-anuncio","copy-pagina"]};
+function latest(k){ for (const r of runs) { if (!cur || r.negocio !== cur.id) continue; const t = r.chave === k ? (r.partes?.[k] || r.texto) : r.partes?.[k]; if (t) return {k, t, q:r.quando}; } return null; }
+function upstream(ag, prev){ return (DEP[ag]||[]).filter(k => !prev[k]).map(latest).filter(Boolean); }
+function usesFor(m){ const inFlow = new Set(m.steps.map(s => s[0])); const seen = new Set(); const out = []; m.steps.forEach(([ag]) => (DEP[ag]||[]).forEach(k => { if (!inFlow.has(k) && !seen.has(k)) { seen.add(k); const x = latest(k); if (x) out.push(x); } })); return out; }
 function fmt(t){ const d = new Date(t); return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) }
 let runs = [];
 function drawHist(){
   const list = runs.filter(r => cur && r.negocio === cur.id);
   $("hist").innerHTML = list.length ? list.map((r,i) => `<button class="hi" data-h="${i}"><span>${esc(r.titulo)}: ${esc(String(r.pedido||"").slice(0,80))}</span><small>${esc(fmt(r.quando))}</small></button>`).join("") : `<p class="hint">Nada rodado ainda neste negócio.</p>`;
-  $("hist").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const r = list[+b.dataset.h]; lastText = r.texto||""; showRun(); $("rTitle").textContent = r.titulo; $("rHint").textContent = "Do histórico: " + fmt(r.quando); $("pedido").value = r.pedido||""; $("steps").innerHTML = ""; $("outWrap").hidden = false; $("oTitle").textContent = "Resultado"; $("bNegocio").hidden = r.chave !== "novo"; lastRun = r; render(lastText); showSources(r.fontes); $("run").scrollTop = 0; };
+  $("hist").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const r = list[+b.dataset.h]; lastText = r.texto||""; showRun(); $("rTitle").textContent = r.titulo; $("rHint").textContent = "Do histórico: " + fmt(r.quando); $("pedido").value = r.pedido === "Tarefa padrão" ? "" : (r.pedido||""); $("rTask").textContent = r.pedido === "Tarefa padrão" ? "Tarefa padrão" : "Com contexto extra"; $("rUses").textContent = ""; $("steps").innerHTML = ""; $("outWrap").hidden = false; $("oTitle").textContent = "Resultado"; $("bNegocio").hidden = r.chave !== "novo"; lastRun = r; render(lastText); showSources(r.fontes); $("run").scrollTop = 0; };
 }
 
 function drawNegs(){

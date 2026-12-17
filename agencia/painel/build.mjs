@@ -5,7 +5,9 @@ const dir = path.join(root, ".claude/agents"); const AG = {};
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".md"))) {
   const s = fs.readFileSync(path.join(dir, f), "utf8"); const m = s.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   const name = m[1].match(/^name:\s*(.+)$/m)[1].trim(); const description = m[1].match(/^description:\s*(.+)$/m)[1].trim();
-  AG[name] = { description, body: m[2].trim() };
+  const body = m[2].split("## Onde gravar")[0].trim();
+  const padrao = (body.match(/## Tarefa padrão[^\n]*\n([^\n]+)/) || [,""])[1].trim();
+  AG[name] = { description, body, padrao };
 }
 const house = fs.readFileSync(path.join(root, "agencia/CLAUDE.md"), "utf8").split("## Regras da casa")[1].split("## Como o maestro")[0];
 const J = x => JSON.stringify(x).replace(/</g, "\\u003c");
