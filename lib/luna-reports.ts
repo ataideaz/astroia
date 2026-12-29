@@ -1,4 +1,5 @@
 // Luna: cria, lê e atualiza o "Seu 2027" (mesma tabela dos mapas, com kind = "luna").
+import { WORDS } from "./luna-data";
 import { BOX_COUNT, adultBirthDate, lunaDuo, lunaFree, lunaFull, signOf, type LunaRecord } from "./luna";
 import { database, digest, isOpenStatus, reportRow } from "./guest-reports";
 import { parseItems, productPrice, type ProductId } from "./products";
@@ -13,7 +14,7 @@ export async function createLuna(input: { name?: unknown; email: string; marketi
   if (!name) throw new Error("Me conta o seu nome.");
   const birthDate = adultBirthDate(input.birthDate);
   const picks = Array.isArray(input.picks) ? [...new Set(input.picks.map(Number))] : [];
-  if (picks.length !== 3 || picks.some((i) => !Number.isInteger(i) || i < 0 || i > 8)) throw new Error("Escolha 3 planetas antes.");
+  if (picks.length !== 3 || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= WORDS.length)) throw new Error("Escolha 3 planetas antes.");
   const card = Number(input.card);
   if (!Number.isInteger(card) || card < 0 || card > 6) throw new Error("Escolha uma carta antes.");
   const record: LunaRecord = { kind: "luna", name, birthDate, picks, card, box: null, duo: null };

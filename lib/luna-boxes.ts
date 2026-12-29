@@ -118,5 +118,10 @@ export const WORD_LINE: string[] = [
   "Você quer mais {t}, e isso não é defeito. Nesse mês ela pede direção: mais do quê, exatamente?",
   "Você cuida nos detalhes, e {t} isso aparece. Lembre de guardar um pouco para você.",
   "Você precisa respirar para funcionar. {T}, o que te prende vai incomodar mais, e isso também é resposta.",
+  "Ela vai tentar te contar o final {t} antes de a história começar. Nesse mês, separe o que aconteceu do que você só imaginou.",
+  "{T}, você diz o que os outros só pensam. Nesse mês ela pode destravar tudo, se vier com um pouco de jeito.",
+  "Você sente tudo em volume alto {t}. Use isso a seu favor: conte o que sentiu, sem esperar que adivinhem pela cena.",
+  "Ele protege você {t}, e às vezes protege até do que faria bem. Nesse mês, um passo primeiro pode valer mais que ter razão.",
+  "{T}, ela vai trazer de volta alguém, um lugar ou uma versão sua. Veja o que quer resgatar e o que só ficou bonito na lembrança.",
 ];
 export const BOX_THEME: string[] = ["no amor", "no dinheiro", "na carreira", "nos projetos", "na família", "nas despedidas"];
