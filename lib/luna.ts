@@ -1,5 +1,6 @@
 // Luna · "Seu 2027": cálculo do céu e textos pagos. Só no servidor.
 import { AREA, CARDS, DEEP, MER, MOON, PAR, SIG, VEN, WORDS } from "./luna-data";
+import { BOX_ASK, BOX_CUE, BOX_SIGN, BOX_THEME, WORD_LINE } from "./luna-boxes";
 
 export type LunaPerson = { name: string; birthDate: string; picks: number[]; card: number };
 export type LunaDuo = { name: string; birthDate: string; saves: number; mate: "o" | "a" };
@@ -80,6 +81,30 @@ function cuspOf(birthDate: string) {
   return a === b ? null : [a, b];
 }
 
+/** Força de cada mês numa área: dias do Sol (peso maior) e de Vênus passando por ela. 0 a 100. */
+function yearBars(sign: number) {
+  const raw = Array<number>(12).fill(0);
+  DAYS.forEach((d) => { if (d[2] === sign) raw[d[0]] += 3; });
+  VEN.forEach((v, i) => {
+    if (v[2] !== sign) return;
+    const end = VEN[i + 1] ? Date.UTC(2027, VEN[i + 1][0], VEN[i + 1][1]) : Date.UTC(2028, 0, 1);
+    for (let t = Date.UTC(2027, v[0], v[1]); t < end; t += DAY) raw[new Date(t).getUTCMonth()] += 1;
+  });
+  MOON.forEach((x) => { if (x[3] === sign) raw[x[0]] += 5; });
+  const top = Math.max(...raw);
+  return raw.map((v) => Math.round((v / top) * 100));
+}
+/** Leitura pessoal da caixa: signo, uma das palavras escolhidas, o sinal e a pergunta. */
+function boxReading(record: LunaPerson, index: number) {
+  const s = signOf(record.birthDate), z = (s + BOXES[index][1]) % 12, theme = BOX_THEME[index];
+  const pick = record.picks[index % record.picks.length];
+  const line = WORD_LINE[pick].replace("{t}", theme).replace("{T}", theme[0].toUpperCase() + theme.slice(1));
+  return {
+    bars: yearBars(z),
+    html: `<p class="lead">${BOX_SIGN[index][s]}</p><h3>Por que ${MONTHS[span(z).month].toLowerCase()}?</h3><p>É quando o Sol passa por ${SIG[z][0]}. Para quem é de ${SIG[s][0]}, isso acende ${AREA[BOXES[index][1]][0]}.</p><h3>${WORDS[pick][0]}, a palavra que você estourou</h3><p>${line}</p><h3>O sinal de que começou</h3><p>${BOX_CUE[index]}</p><p class="ask"><b>A Luna quer saber:</b> ${BOX_ASK[index]}</p>`,
+  };
+}
+
 const doAvoid = (a: string[]) => `<div class="yn"><p><b>Faça</b><br>${a[5]}</p><p><b>Evite</b><br>${a[6]}</p></div>`;
 
 /** Parte grátis: signo, virada e só o nome do mês da caixa escolhida. */
@@ -89,6 +114,7 @@ export function lunaFree(record: LunaRecord) {
   return {
     name: record.name, sign, cusp: cuspOf(record.birthDate), picks: record.picks, card: record.card,
     box: record.box, boxMonth: box ? MONTHS[span((sign + box[1]) % 12).month] : null, boxText: box ? box[2] : null,
+    boxRead: record.box === null ? null : boxReading(record, record.box),
     moons: MOON.length,
   };
 }
@@ -103,8 +129,8 @@ export function lunaFull(record: LunaPerson) {
     const main = i === 0 ? a[3] : i === 1 ? a[4] : "";
     const extra = i === 0 || i === 1 ? "" : `<h3>No amor</h3><p>${a[3]}</p><h3>No dinheiro</h3><p>${a[4]}</p>`;
     return {
-      name, text, month: MONTHS[when.month],
-      html: `<h3>As datas</h3><p>De <b>${between(when.from, when.to)}</b>, o Sol passa por ${SIG[z][0]}. Para ${SIG[s][0]}, isso mexe com ${a[0]}.</p>${i === 0 ? `<p>Vênus, ligada ao amor, passa por ali de <b>${venusIn(z)}</b>. É uma segunda janela.</p>` : ""}<h3>O que acontece</h3><p>${a[2]}</p>${main ? `<p>${main}</p>` : ""}${extra}${doAvoid(a)}`,
+      name, text, month: MONTHS[when.month], read: boxReading(record, i),
+      html: `<h3>As datas</h3><p>De <b>${between(when.from, when.to)}</b>, o Sol passa por ${SIG[z][0]}. Para ${SIG[s][0]}, isso mexe com ${a[0]}.</p>${i === 0 ? `<p>Vênus, ligada ao amor, passa por ali de <b>${venusIn(z)}</b>. São dias para marcar também.</p>` : ""}<h3>O que acontece</h3><p>${a[2]}</p>${main ? `<p>${main}</p>` : ""}${extra}${doAvoid(a)}`,
     };
   });
 

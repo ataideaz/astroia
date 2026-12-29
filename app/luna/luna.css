@@ -164,3 +164,16 @@ html{scroll-behavior:auto}
 .mate.she{--o3:#f0709f;--o4:#b83a70}.mate.she .c1{stop-color:#ffc2d9}.mate.she .c2{stop-color:#d9487f}
 /* caquinhos atrás dos textos; só ficam na frente enquanto a pessoa raspa */
 #fx{z-index:0}#fx.top{z-index:9}.sc canvas{transition:opacity .25s}
+/* caixa aberta: carta grande na cor da área e a leitura logo abaixo */
+.six .mine{order:-1}
+.box .sc{height:300px;border-radius:32px;background:radial-gradient(circle at 50% 38%,#fff 0,color-mix(in srgb,var(--b) 45%,#fff) 34%,var(--b) 100%)}
+.box .in{position:relative;gap:6px;font-size:18px;font-weight:700}.box .in>*{position:relative}
+.box .in svg{width:78px;height:78px;padding:14px;justify-self:center;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff,#ffe9c9 45%,#e8b98a);box-shadow:0 6px 0 #3a0a3240}
+.box .in b{font:400 21px/1.1 var(--f-title),system-ui}.box .big.mm{font-size:clamp(50px,16.5vw,72px);line-height:1;color:#3a0a32;text-shadow:0 3px 0 #fff}
+.box .ry{position:absolute!important;inset:-60%;background:repeating-conic-gradient(#ffffff66 0 9deg,transparent 9deg 18deg);animation:ry 40s linear infinite}@keyframes ry{to{transform:rotate(1turn)}}
+.tale{border-top:10px solid var(--b)}.tale .lead{font-size:19px;line-height:1.42;font-weight:700}
+.tale .ask{background:color-mix(in srgb,var(--b) 32%,#fff);border-radius:18px;padding:14px}
+.yr{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:128px}.yr i{display:grid;grid-template-rows:1fr 20px;align-items:end;justify-items:center;font:800 13px/20px var(--f-text),system-ui;min-height:0;height:100%}.yr u{display:block;width:100%;border-radius:7px 7px 3px 3px;background:color-mix(in srgb,var(--b) 50%,#fff);box-shadow:inset 0 -3px 0 #3a0a3222}.yr .on{color:#b81f56}.yr .on u{background:#e42f6b}
+.shut{display:grid;gap:8px}.shut button{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;min-height:52px;padding:8px 14px;border-radius:16px;border:2px dashed #b9720a88;background:#fff6e6;text-align:left;font-weight:700}.shut svg{width:28px;height:28px}
+@media(prefers-reduced-motion:reduce){.box .ry{animation:none}}
+.six:has(.mine) .lock:last-of-type{grid-column:1/-1}.tale small{font-size:14px;line-height:1.35}

@@ -1,0 +1,122 @@
+// Leitura pessoal de cada caixa: [caixa][signo], na ordem Amor, Dinheiro, Carreira, Projetos, Família, Virada
+// e Áries … Peixes. Vai para o navegador só na caixa que a pessoa abriu.
+export const BOX_SIGN: string[][] = [
+  [
+    "Você se joga quando gosta e perde a graça quando vira joguinho. Nesse mês cresce a vontade de resolver logo: começar algo ou pôr as cartas na mesa.",
+    "Você demora a abrir a porta, mas quando abre é para ficar. Nesse mês alguém pode pedir mais presença, e o seu ritmo lento vai ser posto à prova.",
+    "Você se encanta por quem sabe conversar. Nesse mês a cabeça quer novidade e o coração quer profundidade, e os dois vão precisar se entender.",
+    "Você cuida tanto que às vezes esquece de dizer o que precisa. Nesse mês fica mais difícil fingir que está tudo bem quando não está.",
+    "Você ama grande e quer ser prioridade, não opção. Nesse mês fica claro quem te enxerga de verdade e quem só gosta da sua luz.",
+    "Você mostra amor resolvendo coisas e repara em cada falha. Nesse mês o convite é aceitar um carinho meio torto sem corrigir.",
+    "Você evita briga até o assunto crescer sozinho. Nesse mês a paz de fachada cansa, e uma conversa sincera vale mais que dez gentilezas.",
+    "Você sente tudo por inteiro e testa antes de confiar. Nesse mês a pergunta deixa de ser \"posso confiar?\" e vira \"quero me abrir?\".",
+    "Você foge do que aperta e fica onde dá para rir. Nesse mês alguém pode querer um plano concreto, e você vai notar se isso dá medo ou vontade.",
+    "Você leva o amor a sério e guarda o sentimento atrás da agenda. Nesse mês o coração pede hora marcada, e não aceita ficar por último.",
+    "Você precisa de espaço e se assusta quando grudam. Nesse mês dá para descobrir que ficar perto não é o mesmo que perder a liberdade.",
+    "Você enxerga o melhor nas pessoas, até o que ainda não existe. Nesse mês a realidade fica mais nítida, e isso pode ser um alívio.",
+  ],
+  [
+    "Você gasta no impulso e ganha na coragem. Nesse mês o dinheiro responde rápido às suas decisões, para um lado ou para o outro.",
+    "Segurança te acalma, e conforto também. Nesse mês a questão é separar o que é qualidade de vida do que é só costume caro.",
+    "Você tem três ideias de renda por semana e termina meia. Nesse mês vale mais escolher uma e deixar ela render.",
+    "Você guarda para se proteger e gasta com quem ama. Nesse mês aparece a conta desse cuidado, e a chance de se incluir na lista.",
+    "Você divide tudo com todo mundo e detesta parecer que falta. Nesse mês o assunto é o seu preço: quanto você vale e quanto está cobrando.",
+    "Você sabe onde foi cada real e mesmo assim se preocupa. Nesse mês o convite é usar esse olho para ganhar mais, não só para cortar.",
+    "Você gosta do bonito e tem vergonha de cobrar. Nesse mês fica evidente onde você cede demais para não criar clima.",
+    "Você percebe oportunidade onde os outros veem problema. Nesse mês um assunto de dinheiro que estava escondido tende a vir à tona.",
+    "Você confia que vai dar certo, e muitas vezes dá. Nesse mês a sorte pede um pouco de planilha para não escapar pelos dedos.",
+    "Você constrói devagar e não se perdoa um gasto bobo. Nesse mês dá para ver o resultado da disciplina, e decidir para que ela serve.",
+    "Você não liga para dinheiro até o dia em que ele limita a sua liberdade. Nesse mês ele volta para a mesa como ferramenta, não como prisão.",
+    "Você empresta, ajuda e depois não lembra quanto foi. Nesse mês o dinheiro pede contorno: o que é seu, o que é do outro.",
+  ],
+  [
+    "Você rende quando tem desafio e murcha quando tem chefe em cima. Nesse mês a sua iniciativa aparece, e alguém repara em quem sai na frente.",
+    "Você entrega com constância e quase não faz propaganda disso. Nesse mês o seu trabalho silencioso fica à vista, e dá para pedir o que é justo.",
+    "Você aprende rápido e enjoa mais rápido ainda. Nesse mês a sua habilidade de explicar vira vitrine, e uma conversa pode valer mais que o currículo.",
+    "Você segura a equipe toda no colo e ninguém escreve isso no relatório. Nesse mês esse cuidado é notado, e cabe a você dizer que é trabalho.",
+    "Você nasceu para o palco, mas odeia ter que pedir por ele. Nesse mês os olhares vêm sozinhos, e o que você mostrar vai ficar na memória.",
+    "Você sempre acha que falta alguma coisa, enquanto os outros já te usam de referência. Nesse mês alguém pode te chamar para algo maior do que você pediria.",
+    "Você faz as pessoas trabalharem juntas e deixa o crédito para o grupo. Nesse mês o seu nome aparece, e você vai ter que escolher um lado.",
+    "Você vê os bastidores que ninguém comenta. Nesse mês esse olhar vira poder de verdade, e o jeito de usar diz muito sobre o próximo passo.",
+    "Você cansa quando o trabalho não tem sentido. Nesse mês cresce a pergunta \"é isso mesmo que eu quero?\", junto com um convite para algo mais amplo.",
+    "Você carrega mais do que o cargo pede e raramente reclama. Nesse mês a sua autoridade fica visível, e a conta do esforço pode enfim ser cobrada.",
+    "Você tem ideias que só fazem sentido para os outros um ano depois. Nesse mês alguém está pronto para ouvir, desde que você explique sem pressa.",
+    "Você sente o clima do lugar antes de abrir a porta. Nesse mês a sua sensibilidade vira diferencial, e o que era sonho pode ganhar cargo e prazo.",
+  ],
+  [
+    "Começar é o seu esporte. Nesse mês a energia volta com força, e o desafio é escolher uma ideia só, em vez de acender cinco fogueiras.",
+    "Você só começa quando tem certeza, e a certeza costuma atrasar. Nesse mês o chão parece mais firme para dar um primeiro passo pequeno.",
+    "A sua cabeça tem mais abas abertas que o navegador. Nesse mês uma delas brilha mais, e contar para alguém ajuda a tirar do papel.",
+    "Você guarda projetos como quem guarda segredo. Nesse mês dá vontade de mostrar, e o que nasce agora tem a sua cara.",
+    "Você quer fazer bonito ou não fazer. Nesse mês a confiança sobe, e uma estreia simples vale mais que um plano grandioso na gaveta.",
+    "Você planeja tão bem que às vezes o plano vira o projeto. Nesse mês a versão imperfeita e pronta ganha da perfeita e imaginada.",
+    "Você pergunta para dez pessoas antes de decidir. Nesse mês a sua própria opinião fica mais alta que as outras nove.",
+    "Quando você quer de verdade, ninguém segura. Nesse mês a vontade fica clara, e aquele projeto que você não comenta pede para sair do escuro.",
+    "Você se apaixona pelo começo e pela linha de chegada, e o meio que lute. Nesse mês o entusiasmo é seu aliado para escolher uma meta que caiba no ano.",
+    "Você sobe degrau por degrau e olha pouco para o lado. Nesse mês começa uma escada nova, e desta vez a escolha pode ser por gosto.",
+    "Você quer fazer diferente do que já existe. Nesse mês a ideia esquisita é justamente a que merece uma chance.",
+    "Você imagina o resultado inteiro antes de dar o primeiro passo. Nesse mês a inspiração vem com fôlego, e basta um prazo para ela não evaporar.",
+  ],
+  [
+    "Em casa você explode rápido e esquece mais rápido ainda, só que os outros não. Nesse mês um assunto antigo pode ser resolvido com menos volume.",
+    "A sua casa é o seu porto, e mudar um móvel já é um evento. Nesse mês algo no lar pede atenção, e pode melhorar o seu dia mais do que parece.",
+    "Você conversa com todo mundo, mas em casa às vezes responde no automático. Nesse mês alguém próximo quer a sua atenção inteira.",
+    "Família é o seu assunto favorito e a sua maior bagagem. Nesse mês as lembranças voltam, e você decide o que quer continuar carregando.",
+    "Você é o centro das festas e quem defende os seus. Nesse mês a família vê um lado seu que não está em cena, e gosta dele.",
+    "Você organiza a vida de todos e reclama baixinho. Nesse mês dá para dividir o peso, se você disser em voz alta o que precisa.",
+    "Você é a ponte entre quem não se fala. Nesse mês cansa ser juiz, e tudo bem deixar os outros se acertarem.",
+    "Você lembra do que a família prefere não comentar. Nesse mês uma verdade dita com cuidado pode soltar um nó antigo.",
+    "Você ama os seus e ama ter a porta aberta para sair. Nesse mês bate saudade de raiz, e um reencontro faz mais bem que uma viagem.",
+    "Você amadureceu cedo e ainda segura as pontas. Nesse mês alguém pode cuidar de você, se você deixar.",
+    "Você se sente meio de outro planeta dentro da própria família. Nesse mês a diferença incomoda menos e pode até aproximar.",
+    "Você absorve o clima da casa como uma esponja. Nesse mês vale perceber o que é seu e o que você pegou dos outros.",
+  ],
+  [
+    "Você prefere cortar de uma vez a ir soltando aos poucos. Nesse mês algo que já acabou por dentro pede para acabar por fora também.",
+    "Você segura o que é seu, até o que já pesa. Nesse mês soltar uma coisa pequena abre mais espaço do que você imagina.",
+    "Você muda de assunto quando a conversa fica funda. Nesse mês ela volta, e encarar dói bem menos que rodear.",
+    "Você guarda bilhete, mágoa e cheiro. Nesse mês dá para agradecer uma fase e fechar a gaveta sem culpa.",
+    "Você detesta sair de cena, mesmo quando a peça já acabou. Nesse mês um fim com dignidade vale como começo.",
+    "Você tenta consertar até o que não é para consertar. Nesse mês a melhor solução pode ser parar de tentar.",
+    "Você adia o fim para não magoar ninguém. Nesse mês a sua indecisão pesa mais que a decisão.",
+    "Você entende de recomeço como ninguém, só não gosta de perder o controle dele. Nesse mês a mudança vem, e você sabe atravessar.",
+    "Você já está com a cabeça no próximo capítulo. Nesse mês vale voltar uma página e encerrar direito o que ficou aberto.",
+    "Você aguenta por dever muito depois de a vontade acabar. Nesse mês desistir de algo pode ser a decisão mais madura do ano.",
+    "Você se desliga por dentro e esquece de avisar. Nesse mês o ponto final precisa ser dito, não só sentido.",
+    "Você deixa as coisas se dissolverem sozinhas. Nesse mês uma delas pede um fim claro, e o alívio vem logo depois.",
+  ],
+];
+
+/** O sinal para reconhecer o mês, por caixa. */
+export const BOX_CUE: string[] = [
+  "Uma conversa que começa leve fica séria sem ninguém planejar. Ou alguém volta a puxar assunto do nada.",
+  "Uma cobrança, um convite pago ou uma conta esquecida aparece e obriga você a olhar os números.",
+  "Alguém cita o seu nome numa conversa em que você não estava, ou te procura para resolver algo importante.",
+  "A mesma ideia volta três vezes: num papo, num vídeo, no banho. Quando insiste assim, é ela.",
+  "Um telefonema, uma visita ou uma lembrança antiga muda o clima do seu dia.",
+  "Aquilo que você sempre empurrou com a barriga começa a incomodar todo dia.",
+];
+
+/** A pergunta da Luna, por caixa. */
+export const BOX_ASK: string[] = [
+  "O que você quer receber e ainda não pediu?",
+  "Se o seu trabalho custasse o que vale, qual seria o preço?",
+  "O que você já fez de bom e quase ninguém sabe?",
+  "Se só desse para começar uma coisa em 2027, qual seria?",
+  "Que peso da família você pode devolver com carinho?",
+  "O que você continuaria fazendo se ninguém esperasse isso de você?",
+];
+
+/** Como a palavra escolhida nos planetas entra na história. {t} = tema da caixa. */
+export const WORD_LINE: string[] = [
+  "É ela que faz você dar o primeiro passo {t}, mesmo com frio na barriga. Só cuide para não correr na frente de quem precisa de tempo.",
+  "Ela te mantém de pé {t} quando os outros já largaram. Nesse mês, note a diferença entre insistir e só não querer dar o braço a torcer.",
+  "Ele acende quando algo importa. {T}, em vez de vigiar, use como aviso: mostra o que você tem medo de perder.",
+  "Você faz piada para aguentar o tranco. {T}, ele abre portas, desde que não sirva para fugir do assunto.",
+  "Quando todo mundo se agita {t}, você segura a barra. Só não deixe a sua paz parecer que está tudo resolvido.",
+  "Você vai sentir a mudança {t} antes de ter prova. Anote a primeira impressão: é boa a chance de você voltar nela.",
+  "Você quer mais {t}, e isso não é defeito. Nesse mês ela pede direção: mais do quê, exatamente?",
+  "Você cuida nos detalhes, e {t} isso aparece. Lembre de guardar um pouco para você.",
+  "Você precisa respirar para funcionar. {T}, o que te prende vai incomodar mais, e isso também é resposta.",
+];
+export const BOX_THEME: string[] = ["no amor", "no dinheiro", "na carreira", "nos projetos", "na família", "nas despedidas"];
