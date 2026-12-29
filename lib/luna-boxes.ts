@@ -1,4 +1,5 @@
-// Leitura pessoal de cada caixa: [caixa][signo], na ordem Amor, Dinheiro, Carreira, Projetos, Família, Virada
+// Leitura pessoal de cada caixa: [caixa][signo], na ordem Amor, Dinheiro, Carreira, Projetos, Família, Virada,
+// Bem-estar, Viagens, Estudos, Sorte
 // e Áries … Peixes. Vai para o navegador só na caixa que a pessoa abriu.
 export const BOX_SIGN: string[][] = [
   [
@@ -85,26 +86,62 @@ export const BOX_SIGN: string[][] = [
     "Você se desliga por dentro e esquece de avisar. Nesse mês o ponto final precisa ser dito, não só sentido.",
     "Você deixa as coisas se dissolverem sozinhas. Nesse mês uma delas pede um fim claro, e o alívio vem logo depois.",
   ],
-];
-
-/** O sinal para reconhecer o mês, por caixa. */
-export const BOX_CUE: string[] = [
-  "Uma conversa que começa leve fica séria sem ninguém planejar. Ou alguém volta a puxar assunto do nada.",
-  "Uma cobrança, um convite pago ou uma conta esquecida aparece e obriga você a olhar os números.",
-  "Alguém cita o seu nome numa conversa em que você não estava, ou te procura para resolver algo importante.",
-  "A mesma ideia volta três vezes: num papo, num vídeo, no banho. Quando insiste assim, é ela.",
-  "Um telefonema, uma visita ou uma lembrança antiga muda o clima do seu dia.",
-  "Aquilo que você sempre empurrou com a barriga começa a incomodar todo dia.",
-];
-
-/** A pergunta da Luna, por caixa. */
-export const BOX_ASK: string[] = [
-  "O que você quer receber e ainda não pediu?",
-  "Se o seu trabalho custasse o que vale, qual seria o preço?",
-  "O que você já fez de bom e quase ninguém sabe?",
-  "Se só desse para começar uma coisa em 2027, qual seria?",
-  "Que peso da família você pode devolver com carinho?",
-  "O que você continuaria fazendo se ninguém esperasse isso de você?",
+  [
+    "Você funciona no modo acelerado e só descobre o cansaço quando ele já chegou. Nesse mês, uma pausa curta por dia rende mais que uma folga heroica.",
+    "Você sabe descansar como poucos, até a preguiça virar rotina. Nesse mês o convite é mexer o corpo de um jeito que dê prazer, e não culpa.",
+    "Você descansa o corpo, mas a cabeça segue com vinte abas abertas. Nesse mês, silêncio no fim do dia vale ouro.",
+    "Você cuida de todo mundo e deixa a sua vez para depois. Nesse mês a sua vez vem primeiro, sem precisar pedir desculpa.",
+    "Você se anima com começos grandiosos e enjoa na segunda semana. Nesse mês, um hábito pequeno e sem plateia é o que fica.",
+    "Você monta a rotina perfeita e se cobra quando ela falha. Nesse mês, bem feito pela metade é melhor que perfeito e abandonado.",
+    "Você cede o seu horário para manter a paz. Nesse mês dá para defender uma hora sua sem brigar com ninguém.",
+    "Você vai ao limite para ver se aguenta. Nesse mês a força está em parar antes, e não depois.",
+    "Você foge de rotina como quem foge de fila. Nesse mês, troque a palavra: em vez de rotina, chame de ritual.",
+    "Você só descansa quando tudo fica pronto, e nunca fica tudo pronto. Nesse mês, coloque o descanso na agenda como compromisso.",
+    "Você esquece que tem corpo quando uma ideia te pega. Nesse mês ele lembra você: comida, água e sono no horário mudam o seu humor.",
+    "Você absorve o clima dos lugares e chega em casa com um peso que não é seu. Nesse mês, separe um momento do dia só para se esvaziar.",
+  ],
+  [
+    "Você decide a viagem na terça e quer sair na quarta. Nesse mês o impulso vem forte, e um pouco de plano salva a sua carteira.",
+    "Você viaja para comer bem, dormir bem e não ter pressa. Nesse mês, escolha o conforto, mas deixe um dia sem roteiro.",
+    "Você já montou cinco roteiros e não fechou nenhum. Nesse mês, escolha um só e compre a primeira coisa dele.",
+    "Você sente saudade de casa antes de sair dela. Nesse mês, um lugar com história de família pode mexer com você do melhor jeito.",
+    "Você quer viagem que renda história para contar. Nesse mês, a melhor cena pode ser a que ninguém fotografou.",
+    "Você leva a farmácia, a planilha e o plano B. Nesse mês, algo sai do roteiro e pode virar a melhor parte.",
+    "Você deixa o grupo escolher e depois se arrepende. Nesse mês, diga primeiro para onde você quer ir.",
+    "Você não quer turismo, quer mergulho. Nesse mês, um lugar vazio e silencioso pode dizer mais que o destino da moda.",
+    "Você nasceu com a mala meio pronta. Nesse mês a vontade de ir é enorme, e a pergunta boa é o que você quer trazer de lá.",
+    "Você só viaja quando sobra tempo, e tempo não sobra. Nesse mês, marque a data primeiro e resolva o resto em volta dela.",
+    "Você gosta do lugar que ninguém conhece. Nesse mês, um convite estranho pode ser melhor que o destino dos sonhos.",
+    "Você viaja até olhando pela janela. Nesse mês, chegue perto da água ou de um lugar calmo, e tire um dos sonhos do papel.",
+  ],
+  [
+    "Você aprende fazendo e larga quando fica repetitivo. Nesse mês, meta curta e prova logo funcionam melhor que curso de dois anos.",
+    "Você aprende devagar e não esquece mais. Nesse mês, não compare o seu ritmo com o de ninguém: constância é a sua vantagem.",
+    "Você começa três assuntos e se encanta pelo quarto. Nesse mês, terminar um deles vale mais que descobrir outro.",
+    "Você aprende melhor com quem te trata bem. Nesse mês, a turma ou o professor certo muda tudo.",
+    "Você brilha quando ensina o que acabou de aprender. Nesse mês, explique em voz alta: é o seu melhor jeito de estudar.",
+    "Você faz resumo do resumo e ainda acha que falta. Nesse mês, faça a prova, mande o texto, mostre o trabalho. Já está bom.",
+    "Você estuda melhor em dupla e trava na hora de escolher o rumo. Nesse mês, decida um tema e dê a ele trinta dias.",
+    "Você vai a fundo no que te intriga e despreza o resto. Nesse mês, ache a parte misteriosa da matéria chata.",
+    "Você quer entender o mundo, não decorar a apostila. Nesse mês, um livro ou um curso abre uma porta que você nem procurava.",
+    "Você estuda por objetivo e aguenta o tranco. Nesse mês, o esforço silencioso começa a aparecer no resultado.",
+    "Você aprende o que ninguém mandou e adia o que mandaram. Nesse mês, junte os dois: use a sua curiosidade a favor da obrigação.",
+    "Você aprende por imagem, música e sensação. Nesse mês, largue o método dos outros e estude do seu jeito.",
+  ],
+  [
+    "A sua sorte gosta de coragem: aparece quando você vai antes de ter certeza. Nesse mês, o primeiro passo é seu.",
+    "A sua sorte vem devagar e fica. Nesse mês, repare no que melhora aos poucos, porque é ali que ela está.",
+    "A sua sorte mora nas conversas. Nesse mês, um papo à toa pode trazer o contato que faltava.",
+    "A sua sorte vem de quem gosta de você. Nesse mês, conte o que você precisa: alguém por perto pode abrir a porta.",
+    "A sua sorte cresce quando você se mostra. Nesse mês, aceite o convite e apareça.",
+    "A sua sorte tem cara de preparo. Nesse mês, aquilo que você deixou pronto encontra a hora certa.",
+    "A sua sorte chega acompanhada. Nesse mês, uma parceria ou uma apresentação pode render mais que semanas de esforço só seu.",
+    "A sua sorte aparece depois do fim. Nesse mês, o que não deu certo pode mostrar por que foi melhor assim.",
+    "A sua sorte adora quem diz sim. Nesse mês, diga um sim fora do costume e veja aonde ele leva.",
+    "A sua sorte tem nome de paciência. Nesse mês, algo que você plantou faz tempo pode dar sinal.",
+    "A sua sorte vem do inesperado. Nesse mês, a mudança de planos pode ser a parte boa da história.",
+    "A sua sorte vem em forma de pressentimento. Nesse mês, siga a vontade que volta mais de uma vez.",
+  ],
 ];
 
 /** Como a palavra escolhida nos planetas entra na história. {t} = tema da caixa. */
@@ -124,4 +161,5 @@ export const WORD_LINE: string[] = [
   "Ele protege você {t}, e às vezes protege até do que faria bem. Nesse mês, um passo primeiro pode valer mais que ter razão.",
   "{T}, ela vai trazer de volta alguém, um lugar ou uma versão sua. Veja o que quer resgatar e o que só ficou bonito na lembrança.",
 ];
-export const BOX_THEME: string[] = ["no amor", "no dinheiro", "na carreira", "nos projetos", "na família", "nas despedidas"];
+export const BOX_THEME: string[] = ["no amor", "no dinheiro", "na carreira", "nos projetos", "na família", "nas despedidas", "no seu bem-estar", "nas viagens", "nos estudos", "quando o assunto é sorte"];
+export const BOX_AREA: string[] = ["as parcerias", "o dinheiro", "o trabalho", "a sua vida", "a casa", "as transformações", "o corpo e a rotina", "as viagens", "os estudos e as conversas", "a sorte e o prazer"];

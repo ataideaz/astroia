@@ -49,8 +49,8 @@ export default function TermsPage() {
             </p>
             <p>
               No <strong>Seu 2027 com a Luna</strong>, a leitura usa a sua data
-              de nascimento (o signo do Sol) e a posição do Sol, da Lua, de
-              Mercúrio, de Vênus e de Júpiter em 2027. As palavras são
+              de nascimento (a posição do Sol, da Lua, de Mercúrio, de Vênus,
+              de Marte e de Júpiter naquele dia) e o céu de 2027. As palavras são
               escolhidas por você, e a carta é sorteada.
             </p>
             <p>
@@ -64,7 +64,7 @@ export default function TermsPage() {
           <section>
             <h2>2. O que é grátis e o que é pago</h2>
             <ul>
-              <li><strong>Começo com a Luna:</strong> grátis (sua carta do signo e uma das 6 caixas de 2027).</li>
+              <li><strong>Começo com a Luna:</strong> grátis (sua carta do signo e uma das 10 caixas de 2027).</li>
               <li><strong>Seu 2027 completo:</strong> {luna}, pagamento único.</li>
               <li><strong>Nós dois:</strong> + {duo}, junto com o 2027 completo ou depois dele. Permite trocar a outra pessoa até 3 vezes.</li>
               <li><strong>Prévia do mapa astral:</strong> grátis, sem cadastro.</li>

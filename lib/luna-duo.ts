@@ -90,10 +90,19 @@ export const PHASE: string[][] = [
 ];
 
 /** O que agrada a outra pessoa no mês, pela área que está em foco para ela (casas 1 a 12). */
-export const PLEASE: string[] = [
-  `um elogio e espaço para decidir por conta própria`, `segurança: gastos combinados e um mimo que dure`, `conversa boa, mensagens no meio do dia e um passeio perto`, `ficar em casa, comida gostosa e colo`,
-  `diversão, flerte e um convite inesperado`, `ajuda prática, sem precisar pedir`, `presença inteira e decisões tomadas a dois`, `uma conversa honesta e paciência com o silêncio`,
-  `planejar uma viagem ou aprender algo com você`, `apoio no trabalho e compreensão com o cansaço`, `sair com amigos junto com você`, `descanso, pouca cobrança e um abraço demorado`,
+export const PLEASE: string[][] = [
+  ["um elogio e espaço para decidir por conta própria","ouvir \"vai, eu apoio\"","ser prioridade por uma noite inteira"],
+  ["segurança: gastos combinados e um mimo que dure","comida boa e nenhuma surpresa na conta","ouvir o quanto vale para você"],
+  ["conversa boa, mensagens no meio do dia e um passeio perto","alguém que escute a história inteira","um recado curto deixado no espelho"],
+  ["ficar em casa, comida gostosa e colo","um domingo sem visita","ajuda com um assunto da família"],
+  ["diversão, flerte e um convite inesperado","rir até a barriga doer","um beijo fora de hora"],
+  ["ajuda prática, sem precisar pedir","uma noite bem dormida e a pia vazia","alguém que cuide do jantar"],
+  ["presença inteira e decisões tomadas a dois","ouvir \"o que você acha?\" antes da decisão","um programa escolhido em conjunto"],
+  ["uma conversa honesta e paciência com o silêncio","um segredo guardado com cuidado","saber que pode desabar perto de você"],
+  ["planejar uma viagem ou aprender algo com você","um dia em lugar novo","um sonho grande levado a sério"],
+  ["apoio no trabalho e compreensão com o cansaço","ouvir \"tenho orgulho de você\"","uma folga planejada com antecedência"],
+  ["sair com amigos junto com você","liberdade para um programa sem você, sem cara feia","uma ideia maluca aceita na hora"],
+  ["descanso, pouca cobrança e um abraço demorado","uma noite quieta, sem ter que explicar nada","luz baixa, música calma e ninguém com pressa"],
 ];
 
 /** Encontros por elemento: fogo, terra, ar, água. */
@@ -105,7 +114,12 @@ export const DATES: string[][] = [
 ];
 
 /** Desafio de 7 dias. */
-export const WEEK: string[] = [
-  `Mandar uma mensagem no meio do dia só para dizer algo bom`, `Perguntar "como foi o seu dia?" e ouvir sem dar conselho`, `Fazer uma tarefa que costuma ser do outro`, `Jantar sem telas`,
-  `Contar uma lembrança boa de vocês`, `Pedir algo que você quer, com clareza e carinho`, `Marcar o próximo encontro, com data e hora`,
+export const WEEK: string[][] = [
+  ["Mandar uma mensagem no meio do dia só para dizer algo bom","Deixar um bilhete escondido onde só o outro vai achar","Mandar uma foto antiga de vocês, sem legenda"],
+  ["Perguntar \"como foi o seu dia?\" e ouvir sem dar conselho","Perguntar qual foi a melhor parte do dia e contar a sua","Ouvir por 10 minutos, sem interromper nenhuma vez"],
+  ["Fazer uma tarefa que costuma ser do outro","Preparar o café do outro do jeito que o outro gosta","Resolver uma pendência chata a quatro mãos"],
+  ["Jantar sem telas","Meia hora de música, sem celular","Caminhar de mãos dadas até a esquina e voltar"],
+  ["Contar uma lembrança boa de vocês","Dizer três coisas que você admira no outro","Contar o que você pensou no primeiro encontro"],
+  ["Pedir algo que você quer, com clareza e carinho","Pedir desculpa por uma coisa pequena","Dizer \"não\" a algo com jeito e explicar o porquê"],
+  ["Marcar o próximo encontro, com data e hora","Escolher juntos um sonho para 2027","Combinar um dia do mês que será sempre de vocês"],
 ];
