@@ -79,8 +79,7 @@ export const PAIRCARDS: string[][] = [
   [`O Nó`, `Tem algo mal resolvido que volta com outro nome. Puxar com força aperta mais. Com paciência, ele solta.`, `Falem dele por 15 minutos com relógio, e parem quando acabar.`],
   [`O Jardim`, `O que vocês cuidam cresce, e o que ignoram também. Este é um ano para regar com pouco, todo dia.`, `Um elogio por dia, durante uma semana, sem repetir.`],
   [`A Janela`, `Vocês precisam de ar novo: gente, lugares, ideias. Casal que só se olha acaba sem assunto.`, `Façam algo que nenhum dos dois nunca fez.`],
-  [`A Bússola`, `A pergunta não é se vocês se gostam, é para onde vão. Uma direção clara acalma os dois.`, `Escrevam separados três desejos para 2027 e depois comparem.`],
-];
+  [`A Bússola`, `A pergunta não é se vocês se gostam, é para onde vão. Uma direção clara acalma os dois.`, `Escrevam separados três desejos para 2027 e depois comparem.`],["O Barco","Vocês estão no mesmo barco, mas cada um rema em um ritmo. Força não resolve: o que falta é combinar o compasso.","Escolham uma decisão da semana e tomem juntos, do começo ao fim."],["A Dança","Às vezes um conduz, às vezes o outro. O tropeço vem quando os dois querem conduzir a mesma música.","Hoje um decide tudo no programa. Na próxima vez, o outro."],["O Cobertor","Amor também é descanso. Nem toda noite precisa de programa, conversa séria ou solução.","Uma noite sem planos e sem telas, só para ficar perto."],["O Bilhete","Tem algo bonito que você pensa e não fala, achando que já é óbvio. Para quem ama, ouvir faz diferença.","Cada um escreve um bilhete e esconde para o outro achar."],["O Mapa","Vocês já passaram por muito caminho juntos, mesmo que pareça pouco. Lembrar do trajeto ajuda a escolher a próxima curva.","Contem um para o outro o dia em que perceberam que gostavam."]];
 
 /** Momento do casal: [título, texto para 2027]. A ordem é a mesma do navegador. */
 export const PHASE: string[][] = [
