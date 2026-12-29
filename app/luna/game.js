@@ -10,11 +10,13 @@ const CAD='M26 46h48v40H26zM36 46V30q14-24 28 0v16M50 62v10';
 const BOX=[['Amor','#ff8fb8','M50 86Q8 56 14 32Q24 8 50 30Q76 8 86 32Q92 56 50 86z'],['Dinheiro','#7be495','M50 10a40 40 0 1 1-.1 0M62 34q-24-12-24 4t24 12t-24 16M50 24v52'],['Carreira','#ffd84d','M14 36h72v48H14zM36 36V22h28v14M14 56h72M50 50v12'],['Projetos','#ffab6b','M50 8q24 20 20 48H30Q26 28 50 8zM30 46L16 68l16-4M70 46l14 22-16-4M42 72l8 18 8-18M50 32h.1'],['Família','#cfa8ff','M12 48L50 14l38 34M22 42v44h56V42M50 76q-16-10-14-18q4-8 14 0q10-8 14 0q2 8-14 18z'],['Virada','#7fd8ff','M58 6L22 56h24L40 94L78 42H54z']];
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 // ---- estado
-const BLANK={step:0,picks:[],card:null,name:'',email:'',ok:false,d:'',mo:null,y:'',open:[],tab:0,mes:null,pn:'',pd:'',pm:'',py:'',mate:'',mute:false,token:''},KEY='astroia-luna';
-let S={...BLANK},R=null;
+const BLANK={step:0,picks:[],card:null,name:'',email:'',ok:false,d:'',mo:null,y:'',open:[],tab:0,mes:null,pn:'',pd:'',pm:'',py:'',mate:'',mute:false,token:'',key:''},KEY='astroia-luna';
+// o 2027 feito neste aparelho: abrir o link de outra pessoa não apaga o seu
+const own=v=>{try{if(v)localStorage.setItem(KEY+'-own',v);return localStorage.getItem(KEY+'-own')||''}catch{return''}};
+let S={...BLANK},R=null,resume;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const api=async(action,data={})=>{let r,j;try{r=await fetch('/api/luna',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:S.token||undefined,...data})});j=await r.json()}catch{throw Object.assign(new Error('A internet falhou. Tente de novo.'),{net:1})}
- if(!r.ok)throw new Error(j.error||'Não deu certo agora. Tente de novo.');if(j.token)S.token=j.token;if(j.report)R=j.report;save();return j};
+ if(!r.ok)throw Object.assign(new Error(j.error||'Não deu certo agora. Tente de novo.'),{used:j.used,gone:/não encontrado|inválido|é de um mapa/.test(j.error||'')});if(j.token)S.token=j.token;if(j.report)R=j.report;save();return j};
 
 // ---- som
 let ac;const tone=(f,t=.15,o={})=>{if(S.mute||!ac)return;const a=ac.currentTime+(o.at||0),os=ac.createOscillator(),g=ac.createGain();os.type=o.type||'triangle';os.frequency.setValueAtTime(f,a);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,a+t);g.gain.setValueAtTime(o.v||.18,a);g.gain.exponentialRampToValueAtTime(.001,a+t);os.connect(g).connect(ac.destination);os.start(a);os.stop(a+t)},
@@ -114,7 +116,7 @@ const V=[
  $('form').onsubmit=e=>{e.preventDefault();if(!nome())return oops('Me conta como você se chama.');nm.blur();burst(innerWidth/2,innerHeight*.4,70,11);win();buzz(30);go(1)}},
 ()=>{say('Prazer, '+nome()+'! E o seu e-mail?');m.innerHTML=`<form novalidate><label>Seu e-mail<input id="em" type="email" inputmode="email" maxlength="180" autocomplete="email" autocapitalize="none" placeholder="voce@email.com"></label><label class="ck"><input id="ok" type="checkbox"><span>Quero receber novidades e ofertas do AstroIA por e-mail. É opcional.</span></label><div class="err" role="alert"></div><button class="go">Começar</button></form><p class="note">O e-mail identifica o seu 2027 e a sua compra. <a href="/privacidade" target="_blank">Privacidade</a></p>`;
  const em=$('#em'),ok=$('#ok');em.value=S.email||B.email();ok.checked=S.ok;em.oninput=()=>{S.email=em.value;save()};ok.onchange=()=>{S.ok=ok.checked;save()};
- $('form').onsubmit=e=>{e.preventDefault();S.email=em.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.email))return oops('Confira o seu e-mail.');save();B.setEmail(S.email);if(S.ok)api('lead',{email:S.email,consent:true}).catch(()=>{});em.blur();win();buzz(30);go(2)}},
+ $('form').onsubmit=async e=>{e.preventDefault();S.email=em.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.email))return oops('Confira o seu e-mail.');save();const bt=$('form .go');if(bt.disabled)return;bt.disabled=true;try{await api('check',{email:S.email})}catch(x){if(x.used){bt.disabled=false;return oops(x.message)}}B.setEmail(S.email);if(S.ok)api('lead',{email:S.email,consent:true}).catch(()=>{});em.blur();win();buzz(30);go(2)}},
 ()=>{say(nome()+', escondi uma coisa sobre você aqui');m.innerHTML=`<div class="sc first"><div class="in"><div class="big">Você tem 3 lados que quase ninguém vê</div></div></div><button class="txt">Revelar sem raspar</button>`;
  const f=scratch($('.sc'),'#ffcf33',()=>{const b=$('.txt');b.className='go';say('Eu vi! E você, sabe quais são?');b.textContent='Descobrir quais';b.onclick=()=>go(3)});$('.txt').onclick=f},
 ()=>{m.innerHTML=`<div class="sky9">${WORDS.map((w,i)=>`<button class="pl ${i%4==1?'ring':''} ${S.picks.includes(i)?'off':''}" data-i="${i}" style="--c:${w[1]};--d:${w[2]};animation-delay:-${i*.7}s"><span>${w[0]}</span></button>`).join('')}</div><div class="slots"></div><button class="go" hidden>Estes são os meus</button>`;
@@ -132,12 +134,12 @@ const V=[
  $$('.mo button').forEach((b,i)=>b.onclick=()=>{S.mo=i;$$('.mo button').forEach((q,j)=>{q.className=i==j?'on':'';q.ariaPressed=i==j});tone(600,.1);burst(...mid(b),14,5);save()});
  $('form').onsubmit=async e=>{e.preventDefault();const D=+S.d,Y=+S.y,t=new Date(Y,S.mo??0,D),n=new Date,er=S.mo==null?'Toque no mês em que você nasceu.':!D||Y<1910||t>n||t.getDate()!=D?'Confira o dia e o ano. Exemplo: 15 e 1988.':new Date(Y+18,S.mo,D)>n?'Por enquanto, só para maiores de 18 anos.':'';
   $('.err').textContent='';if(er)return oops(er);const b=$('form .go');if(b.disabled)return;document.activeElement?.blur();b.disabled=true;b.textContent='Lendo o céu...';owl.classList.add('wow');
-  try{await api('start',{token:undefined,name:nome(),email:S.email,consent:S.ok,birthDate:`${Y}-${String(S.mo+1).padStart(2,'0')}-${String(D).padStart(2,'0')}`,picks:S.picks,card:S.card,attribution:B.attribution()});B.started(S.token)}catch(x){b.disabled=false;b.textContent='Ver minha carta';return oops(x.message)}finally{owl.classList.remove('wow')}
+  try{if(!S.key){S.key=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');save()}await api('start',{token:undefined,key:S.key,name:nome(),email:S.email,consent:S.ok,birthDate:`${Y}-${String(S.mo+1).padStart(2,'0')}-${String(D).padStart(2,'0')}`,picks:S.picks,card:S.card,attribution:B.attribution()});own(S.token);B.started(S.token)}catch(x){b.disabled=false;b.textContent='Ver minha carta';return oops(x.message)}finally{owl.classList.remove('wow')}
   go(6);burst(innerWidth/2,innerHeight*.4,150,15);win();buzz([30,40,80])}},
 ()=>{const g=SIG[R.sign],cu=R.cusp;
  say(nome()+', achei a sua carta!');act('hop');m.innerHTML=`<div class="me"><svg viewBox="0 0 100 60" role="img" aria-label="Estrelas de ${g[0]}">${g[3].split(' ').map(l=>{const p=g[2][l[0]],q=g[2][l[1]];return`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`}).join('')}${g[2].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i%3?2:3}" fill="#ffe14d"/>`).join('')}</svg><h2>${esc(nome())}, ${g[0]}</h2><div class="tags">${S.picks.map(i=>`<span>${WORDS[i][0]}</span>`).join('')}</div><p>Seu lado ${g[0]} ${g[1]}.</p>${cu?`<small>Você nasceu na virada entre ${SIG[cu[0]][0]} e ${SIG[cu[1]][0]}. A hora do nascimento confirma qual é.</small>`:''}</div><button class="go">Ver o que 2027 guarda</button>`;$('.go').onclick=()=>go(7)},
 ()=>{const paid=()=>R.owned.luna;
- m.innerHTML='<div id="tb"></div><div class="tri" id="bd"></div><div id="of" class="tri"></div><div id="lk" class="tri"></div><button class="txt" id="again">Começar de novo</button>';
+ m.innerHTML='<div id="tb"></div><div class="tri" id="bd"></div><div id="of" class="tri"></div><div id="lk" class="tri"></div><button class="txt" id="again" hidden></button>';
  const D=$('#bd'),talk=()=>say(!paid()?(R.box==null?'Seu 2027: escolha uma, é grátis':S.open.includes(R.box)?R.boxMonth+'! Anota esse mês, '+nome():'Raspa logo, quero ver!'):['Seu 2027 inteiro, '+nome()+'!','Toque num mês!','Agora é sobre você',R.duo?.name?nome()+' e '+R.duo.name+'!':'E vocês dois, hein?'][S.tab]);
  // a leitura da caixa aberta: texto pessoal, o ano em barras e o que ainda está fechado
  const tale=(i,f)=>{const r=f?f.read:R.boxRead,mo=f?f.month:R.boxMonth,k=MES.indexOf(mo),x=mo.toLowerCase();
@@ -164,8 +166,8 @@ const V=[
   L.innerHTML=`<div class="keep"><h2>Para voltar quando quiser</h2><p>Neste aparelho eu lembro de você. Em outro, use o seu link. Ele é só seu: quem tiver o link vê o seu 2027.</p><div class="kb"><button id="cp">Copiar meu link</button><a href="https://wa.me/?text=${encodeURIComponent('Meu 2027 com a Luna: '+u)}" target="_blank" rel="noopener noreferrer">Guardar no WhatsApp</a></div></div>`;
   $('#cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(u)}catch{const t=document.createElement('textarea');t.value=u;document.body.append(t);t.select();try{document.execCommand('copy')}catch{}t.remove()}b.textContent='Link copiado!';tone(700,.12);setTimeout(()=>{b.textContent='Copiar meu link'},2500)}};
  const put=()=>{$('#tb').innerHTML=paid()?`<div class="tabs">${['As 6 caixas','Mês a mês','Seu jeito','Nós dois'].map((x,i)=>`<button data-t="${i}" class="${S.tab==i?'on':''}" aria-pressed="${S.tab==i}">${x}</button>`).join('')}</div>`:'';$$('[data-t]').forEach(e=>e.onclick=()=>{S.tab=+e.dataset.t;tone(600,.1);save();put()});
-  (paid()?[boxes,months,self,pair][S.tab]:boxes)();offer();links();talk();$('#again').hidden=paid();paid()?mood(['rainha','sabida','carinho','love'][S.tab],S.tab==3&&R.owned.duo?(S.mate||R.duo?.mate):''):mood(R.box==null?'uau':S.open.includes(R.box)?'sorriso':'curiosa')};
- put();$('#again').onclick=()=>{S={...BLANK,name:S.name,email:S.email,ok:S.ok,mute:S.mute};R=null;B.reset();go(2)}}
+  (paid()?[boxes,months,self,pair][S.tab]:boxes)();offer();links();talk();paid()?mood(['rainha','sabida','carinho','love'][S.tab],S.tab==3&&R.owned.duo?(S.mate||R.duo?.mate):''):mood(R.box==null?'uau':S.open.includes(R.box)?'sorriso':'curiosa')};
+ put();const A=$('#again'),mine=own();A.hidden=mine===S.token;A.textContent=mine?'Voltar ao meu 2027':'Não é você? Faça o seu 2027';A.onclick=()=>{S={...BLANK,mute:S.mute,token:mine};R=null;B.reset();save();mine?resume():go(0)}}
 ];
 const draw=()=>{$('#dots').innerHTML=V.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('');$('#dots').ariaLabel=`Tela ${S.step+1} de 8`;mood(MOOD[S.step]||'uau');V[S.step]()};
 $('#st').innerHTML=[...Array(46)].map((_,i)=>`<circle cx="${(i*149)%900-250}" cy="${(i*83)%430}" r="${i%5?1.1:2.2}" opacity="${.35+i%4*.18}"/>`).join('');
@@ -177,11 +179,13 @@ const three=()=>{const s=document.createElement('script');s.src='/luna/three.min
  const link=/^#luna=([a-f0-9]{64})/.exec(location.hash)?.[1];
  // o link privado sai da barra de endereço antes de qualquer Pixel
  if(location.hash.startsWith('#luna='))history.replaceState(null,'',location.pathname+location.search);
+ if(!own()&&S.token&&S.step>5)own(S.token);
  if(link&&link!==S.token)S={...BLANK,mute:S.mute,token:link};
  spk();
  if(S.token){say('Já sei quem é, só um segundo...');
-  const back=async()=>{try{await api('report',{refresh:true});S.name=R.name;S.email=R.email;S.picks=R.picks;S.card=R.card;B.opened(S.token);if(S.step<6||link)S.step=7;save();draw()}
-   catch(x){if(x.net){say(x.message);m.innerHTML='<button class="go">Tentar de novo</button>';$('.go').onclick=back;return}
+  const back=resume=async()=>{const link1=link||S.step<6;try{await api('report',{refresh:true});S.name=R.name;S.email=R.email;S.picks=R.picks;S.card=R.card;B.opened(S.token);if(link1)S.step=7;save();draw()}
+   catch(x){if(!x.gone){say(x.message);m.innerHTML='<button class="go">Tentar de novo</button>';$('.go').onclick=back;return}
+    const o=own();if(o&&o!==S.token){S={...BLANK,mute:S.mute,token:o};return back()}
     S={...BLANK,name:S.name,email:S.email,mute:S.mute};save();draw();if(link)say('Não achei esse link. Vamos começar? Qual é o seu nome?')}};
   await back()}
  else{if(S.step>5)S.step=0;draw()}

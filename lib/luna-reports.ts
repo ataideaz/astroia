@@ -9,7 +9,26 @@ import type { Attribution } from "./attribution";
 const DUO_SAVES = 3;
 const cleanName = (value: unknown) => (typeof value === "string" ? value.replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 18) : "");
 
-export async function createLuna(input: { name?: unknown; email: string; marketingConsent?: unknown; birthDate?: unknown; picks?: unknown; card?: unknown }, attribution: Attribution | null, geo: string | null) {
+export const EMAIL_USED = "Esse e-mail já tem um 2027. Abra no aparelho onde você fez ou pelo link que você guardou. Perdeu o link? Toque em Fale com a gente, no fim da página.";
+/** Mesma caixa postal escrita de jeitos diferentes: ignora "+algo" e, no Gmail, os pontos. */
+function emailKey(email: string) {
+  const [user, domain] = email.split("@");
+  const base = user.split("+")[0] || user;
+  return /^(gmail|googlemail)\.com$/.test(domain) ? `${base.replace(/\./g, "")}@gmail.com` : `${base}@${domain}`;
+}
+// Um 2027 por e-mail. Os marcados como teste no painel não contam.
+const SAME_EMAIL = `SELECT 1 FROM guest_reports WHERE excluded_at IS NULL AND json_extract(analysis_json, '$.kind') = 'luna'
+  AND (json_extract(request_json, '$.emailKey') = ? OR json_extract(request_json, '$.email') = ?)`;
+const PERSON_USED = "Já existe um 2027 com esse nome e essa data. Abra no aparelho onde você fez ou pelo link que você guardou. Não foi você? Toque em Fale com a gente, no fim da página.";
+/** Primeiro nome sem acento + nascimento: a mesma pessoa tentando com outro e-mail. */
+const personKey = (name: string, birthDate: string) => `${name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(" ")[0]}|${birthDate}`;
+const SAME_PERSON = `SELECT 1 FROM guest_reports WHERE excluded_at IS NULL AND json_extract(analysis_json, '$.kind') = 'luna'
+  AND (json_extract(request_json, '$.personKey') = ? OR (json_extract(request_json, '$.birthDate') = ? AND lower(json_extract(request_json, '$.name')) = ?))`;
+export async function emailUsed(email: string) {
+  return Boolean(await (await database()).prepare(`${SAME_EMAIL} LIMIT 1`).bind(emailKey(email), email).first());
+}
+
+export async function createLuna(input: { key?: unknown; name?: unknown; email: string; marketingConsent?: unknown; birthDate?: unknown; picks?: unknown; card?: unknown }, attribution: Attribution | null, geo: string | null) {
   const name = cleanName(input.name);
   if (!name) throw new Error("Me conta o seu nome.");
   const birthDate = adultBirthDate(input.birthDate);
@@ -19,11 +38,16 @@ export async function createLuna(input: { name?: unknown; email: string; marketi
   if (!Number.isInteger(card) || card < 0 || card > 6) throw new Error("Escolha uma carta antes.");
   const record: LunaRecord = { kind: "luna", name, birthDate, picks, card, box: null, duo: null };
   // Mesmos nomes de campo do mapa: o painel lê nome, e-mail, aceite e idade daqui.
-  const request = { kind: "luna", name, email: input.email, marketingConsent: input.marketingConsent === true, recipientType: "self", birthDate, reportTier: "free" };
-  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
-  await (await database()).prepare("INSERT INTO guest_reports (token_hash, request_json, analysis_json, attribution_json, geo, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(await digest(token), JSON.stringify(request), JSON.stringify(record), Object.values(attribution ?? {}).some((v) => v !== undefined) ? JSON.stringify(attribution) : null, geo, Date.now()).run();
-  return token;
+  const request = { kind: "luna", name, email: input.email, emailKey: emailKey(input.email), personKey: personKey(name, birthDate), marketingConsent: input.marketingConsent === true, recipientType: "self", birthDate, reportTier: "free" };
+  // A chave vem do aparelho: se a internet cair no meio, tentar de novo devolve o mesmo 2027.
+  const token = typeof input.key === "string" && /^[a-f0-9]{64}$/.test(input.key) ? input.key
+    : Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+  const db = await database(), tokenHash = await digest(token);
+  if (await db.prepare("SELECT 1 FROM guest_reports WHERE token_hash = ?").bind(tokenHash).first()) return { token, created: false };
+  const result = await db.prepare(`INSERT INTO guest_reports (token_hash, request_json, analysis_json, attribution_json, geo, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (${SAME_EMAIL}) AND NOT EXISTS (${SAME_PERSON})`)
+    .bind(tokenHash, JSON.stringify(request), JSON.stringify(record), Object.values(attribution ?? {}).some((v) => v !== undefined) ? JSON.stringify(attribution) : null, geo, Date.now(), emailKey(input.email), input.email, personKey(name, birthDate), birthDate, name.toLowerCase()).run();
+  if (!result.meta?.changes) throw new Error((await emailUsed(input.email)) ? EMAIL_USED : PERSON_USED);
+  return { token, created: true };
 }
 
 export async function getLuna(token: unknown) {

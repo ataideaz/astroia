@@ -1,12 +1,12 @@
 import { limitRequest } from "../../../lib/guest-reports";
-import { chooseBox, createLuna, getLuna, publicLuna, saveDuo } from "../../../lib/luna-reports";
+import { EMAIL_USED, chooseBox, createLuna, emailUsed, getLuna, publicLuna, saveDuo } from "../../../lib/luna-reports";
 import { normalizedEmail } from "../../../lib/site-auth";
 import { cleanAttribution } from "../../../lib/attribution";
 import { recordSiteEvent } from "../../../lib/site-events";
 import { geoFromCf } from "../../../lib/br-geo";
 export const dynamic = "force-dynamic";
 
-type Body = { action?: string; token?: string; refresh?: boolean; name?: string; email?: string; consent?: boolean; birthDate?: string; picks?: number[]; card?: number; mate?: string; box?: number; attribution?: unknown };
+type Body = { action?: string; token?: string; key?: string; refresh?: boolean; name?: string; email?: string; consent?: boolean; birthDate?: string; picks?: number[]; card?: number; mate?: string; box?: number; attribution?: unknown };
 
 export async function POST(request: Request) {
   try {
@@ -15,10 +15,14 @@ export async function POST(request: Request) {
     const body = JSON.parse(raw) as Body;
     let token = body.token;
 
-    if (body.action === "lead" || body.action === "start") {
+    if (body.action === "check" || body.action === "lead" || body.action === "start") {
       await limitRequest(request, `luna-${body.action}`, 40);
       const email = normalizedEmail(body.email);
       if (!email) throw new Error("Confira o seu e-mail.");
+      if (body.action === "check") {
+        if (await emailUsed(email)) return Response.json({ error: EMAIL_USED, used: true }, { status: 409 });
+        return Response.json({ ok: true });
+      }
       // Novidades: só com a caixinha marcada pela pessoa.
       if (body.action === "lead") {
         if (body.consent === true) {
@@ -29,8 +33,9 @@ export async function POST(request: Request) {
       }
       const attribution = cleanAttribution(body.attribution);
       const geo = geoFromCf((request as Request & { cf?: { country?: string; regionCode?: string } }).cf);
-      token = await createLuna({ ...body, email, marketingConsent: body.consent }, attribution, geo);
-      await recordSiteEvent("map", attribution);
+      const made = await createLuna({ ...body, email, marketingConsent: body.consent }, attribution, geo);
+      token = made.token;
+      if (made.created) await recordSiteEvent("map", attribution);
     } else if (body.action === "box") {
       await chooseBox(token, body.box);
     } else if (body.action === "duo") {
