@@ -1,8 +1,8 @@
 // Textos pagos que mudam de pessoa para pessoa (céu do nascimento, palavras e carta). Só no servidor.
 // Ordem das caixas: Amor, Dinheiro, Carreira, Projetos, Família, Virada, Bem-estar, Viagens, Estudos, Sorte.
 
-/** Planeta do nascimento que rege cada caixa: 1 Lua, 2 Mercúrio, 3 Vênus, 4 Marte, 5 Júpiter. */
-export const RULER: number[] = [3, 3, 4, 4, 1, 4, 1, 5, 2, 5];
+/** Planetas do nascimento que podem abrir cada caixa: 1 Lua, 3 Vênus, 4 Marte, 5 Júpiter. */
+export const RULERS: number[][] = [[3, 1, 4], [5, 4, 1], [4, 5, 1], [4, 5, 1], [1, 4, 5], [4, 1, 5], [1, 4, 5], [5, 1, 4], [5, 1, 4], [5, 1, 4]];
 export const PLANET: Array<[string, string]> = [["Sol", "o seu"], ["Lua", "a sua"], ["Mercúrio", "o seu"], ["Vênus", "a sua"], ["Marte", "o seu"], ["Júpiter", "o seu"]];
 
 /** [caixa][signo do planeta regente no nascimento]. */
@@ -274,13 +274,6 @@ export const MEET: string[][][] = [
     ["um ciclo de crescimento começa de novo","o que você aprendeu em doze anos começa a valer","hora de escolher o próximo grande plano"],
   ],
 ];
-/** Os mesmos encontros, contados sobre a outra pessoa. [Sol, Vênus, Marte][Sol, Lua, –, Vênus] */
-export const MEET_OTHER: string[][] = [
-  ["dia de brilho: elogie", "o coração fica à mostra, então escute", "", "carinho é bem-vindo em dobro"],
-  ["bom dia para um convite", "um abraço vale mais que conselho", "", "um dos dias mais doces do ano"],
-  ["energia alta: chame para fazer algo junto", "a emoção vem quente, vá com calma", "", "a vontade de se aproximar cresce"],
-];
-
 /** Vênus de um com Marte do outro, por distância entre os signos. */
 export const SPARK: string[] = [
   "A atração é direta: um quer do jeito que o outro oferece.",

@@ -1,8 +1,11 @@
 // Luna · "Seu 2027": cálculo do céu e textos pagos. Só no servidor.
 import { AREA, CARDS, DEEP, MER, MOON, PAR, SIG, VEN, WORDS } from "./luna-data";
 import { BOND, DATES, LOVE, PAIRCARDS, PHASE, PLEASE, SEEN, SEND, WEEK, XRAY } from "./luna-duo";
+import { ANSWER, BOX_MORE, MONTH_MORE, SIGNAL } from "./luna-more";
+import { COUPLE_IDEAS, FLIP, JUPITER_IN, MARS_IN, MONTH_THEME, MONTH_THEME_2, MOON_IN, PAIR_ALT, PHASE_ALT, PLEASE_ALT, SEEN_ALT, VENUS_IN, WEEK_ALT, WORD_DEEP, XRAY_TIPS } from "./luna-pool";
+import { COUPLE_DAY, THEME_DAY, THEME_MORE, THEME_TIP, WORD_MORE } from "./luna-theme";
 import { BOX_AREA, BOX_SIGN, BOX_THEME, WORD_LINE } from "./luna-boxes";
-import { AREA_MORE, MEET, MEET_OTHER, NEST, PLANET, RULER, RULER_LINE, SPARK, VAR } from "./luna-person";
+import { AREA_MORE, MEET, NEST, PLANET, RULERS, RULER_LINE, SPARK, VAR } from "./luna-person";
 import { meetings, natalSky, touch, type Meet, type Sky } from "./luna-sky";
 
 export type LunaPerson = { name: string; birthDate: string; picks: number[]; card: number };
@@ -96,22 +99,41 @@ const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
 /** "a sua Vênus", "o seu Marte" */
 const own = (p: number) => `${PLANET[p][1]} ${PLANET[p][0]}`;
 const inSign = (sky: Sky, p: number) => `${SIG[sky.sign[p]][0]}${p === 1 && sky.moonMaybe ? " (sem a hora do nascimento, é o mais provável)" : ""}`;
-/** Escolhe entre n textos pelo céu do nascimento, pelas palavras e pela carta: sempre igual para a mesma pessoa. */
-function vary(record: LunaPerson, sky: Sky, place: number, kind: number, n: number) {
-  return (Math.floor(sky.lon[[1, 2, 4, 3, 0][kind]] / 4) + record.picks[kind % 3] * (kind + 2) + record.card + place * (kind + 3)) % n;
+/** Sorteio fixo da pessoa: o mesmo nascimento, palavras e carta dão sempre os mesmos textos. */
+const seedOf = (record: LunaPerson) => `${record.birthDate}|${record.picks.join()}|${record.card}`;
+function hash(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^ (h >>> 16)) >>> 0;
 }
-/** Uma das 3 frases do encontro: o ângulo e o mês escolhem, para a lista não se repetir. */
-const meetLine = (x: Meet) => MEET[x.who][x.natal][(x.month + x.angle / 60) % 3];
-/** Fica com os encontros mais fortes, sem repetir a mesma frase na lista. */
-function noRepeat(list: Meet[], max: number) {
-  const said = new Set<string>();
-  return list.filter((x) => { const line = meetLine(x); if (said.size >= max || said.has(line)) return false; said.add(line); return true; });
+/** Tira um texto do estoque sem repetir nenhuma frase que a pessoa já recebeu. */
+function drawer(seed: string) {
+  const used = new Set<string>();
+  const phrases = (text: string) => text.toLowerCase().split(/(?<=[.!?]) /).map((x) => x.replace(/\.$/, ""));
+  return (pool: string[], slot: string) => {
+    const start = hash(`${seed}|${slot}`) % pool.length;
+    const order = pool.map((_, i) => pool[(start + i) % pool.length]);
+    const text = order.find((x) => !phrases(x).some((p) => used.has(p))) ?? order[0];
+    phrases(text).forEach((p) => used.add(p));
+    return text;
+  };
 }
-function meetText(x: Meet) {
+/** Ordem própria da pessoa para 10 itens: cada caixa recebe um diferente. */
+const shuffled = (seed: string, slot: string, index: number) => (hash(`${seed}|${slot}`) + index * [1, 3, 7, 9][hash(`${slot}|${seed}`) % 4]) % 10;
+/** Fato do céu (data e planeta), sem frase pronta. */
+function skyText(x: Meet, of = "") {
   const verb = x.angle === 0 ? "encontra" : x.angle === 180 ? "fica de frente para" : x.angle === 120 ? "favorece" : "dá uma força para";
-  return `${upper(PASS[x.who])} ${verb} ${own(x.natal)}: ${meetLine(x)}${x.angle === 180 ? ", só cuide do exagero" : ""}.${x.natal === 1 ? " (Dia aproximado.)" : ""}`;
+  return `${upper(PASS[x.who])} ${verb} ${of ? `${PLANET[x.natal][1][0]} ${PLANET[x.natal][0]} de ${of}` : own(x.natal)}${x.natal === 1 ? " (dia aproximado)" : ""}`;
 }
-const meetItem = (x: Meet) => `<li><b>${x.day}/${x.month + 1}</b><span>${meetText(x)}</span></li>`;
+/** Junta as datas do mesmo encontro, para a linha não se repetir. */
+function skyList(list: Meet[], text: (x: Meet) => string = (x) => skyText(x)) {
+  const groups = new Map<string, string[]>();
+  list.forEach((x) => { const key = text(x); groups.set(key, [...(groups.get(key) ?? []), `${x.day}/${x.month + 1}`]); });
+  return [...groups].map(([key, days]) => `<p class="dsky"><b>${days.join(", ").replace(/, ([^,]*)$/, " e $1")}:</b> ${key}.</p>`).join("");
+}
+const byDate = (a: Meet, b: Meet) => a.month - b.month || a.day - b.day;
 
 /** O ano de uma caixa: força de cada mês (0 a 100), o melhor mês e o motivo, pelo céu de 2027 sobre o céu do nascimento. */
 function yearOf(sky: Sky, s: number, index: number, taken: number[]) {
@@ -143,18 +165,23 @@ function yearsOf(sky: Sky, s: number) {
 }
 /** Leitura pessoal da caixa: signo, planeta do nascimento, uma das palavras escolhidas, o sinal e a pergunta. */
 function boxReading(record: LunaPerson, index: number, sky = natalSky(record.birthDate), years = yearsOf(sky, signOf(record.birthDate))) {
-  const s = signOf(record.birthDate), theme = BOX_THEME[index], year = years[index], ruler = RULER[index], v = VAR[index];
-  // O lado que fala nesta caixa: Sol, Lua ou Marte do nascimento.
-  const side = [0, 1, 4][vary(record, sky, index, 4, 3)], sideSign = side ? sky.sign[side] : s;
-  const pick = record.picks[(index + record.card) % record.picks.length];
-  const line = WORD_LINE[pick].replace("{t}", theme).replace("{T}", upper(theme));
+  const theme = BOX_THEME[index], year = years[index], seed = seedOf(record), v = VAR[index], more = BOX_MORE[index];
+  const one = <T,>(pool: T[], slot: string) => pool[hash(`${seed}|${slot}${index}`) % pool.length];
+  const ruler = one(RULERS[index], "ruler"), side = one([1, 4, 5].filter((p) => p !== ruler), "side");
+  // A mesma palavra volta em outras caixas, sempre com outra frase.
+  const turn = (index + record.card) % record.picks.length, pick = record.picks[turn];
+  const before = Array.from({ length: index }, (_, i) => (i + record.card) % record.picks.length).filter((x) => x === turn).length;
+  const lines = [WORD_LINE[pick], ...WORD_MORE[pick]];
+  const line = lines[(hash(`${seed}|word${pick}`) + before) % lines.length].replaceAll("{t}", theme).replaceAll("{T}", upper(theme));
+  const ask = (kind: string, options: Array<[string, string]>) => `<div class="qa" data-q="${kind}" data-o="${esc(JSON.stringify(options))}"></div>`;
   return {
     bars: year.bars, best: year.best,
-    html: `<h3>${upper(own(ruler))} em ${SIG[sky.sign[ruler]][0]}</h3><p class="lead">${RULER_LINE[index][sky.sign[ruler]]}${ruler === 1 && sky.moonMaybe ? " (A Lua trocou de signo no dia em que você nasceu. Sem a hora, esse é o mais provável.)" : ""}</p><h3>Por que ${MONTHS[year.best].toLowerCase()}?</h3><p>${year.why}</p><h3>O seu lado ${SIG[sideSign][0]}</h3><p>${["Vem do seu Sol.", "Vem da sua Lua.", "", "", "Vem do seu Marte."][side]} ${BOX_SIGN[index][sideSign]}</p><h3>${WORDS[pick][0]}, a palavra que você estourou</h3><p>${line}</p><h3>O sinal de que começou</h3><p>${v.cue[vary(record, sky, index, 0, 5)]}</p><div class="qa" data-q="sig"></div><div class="ask"><p><b>A Luna quer saber:</b> ${v.ask[vary(record, sky, index, 1, 5)]}</p><div class="qa" data-q="ask"></div></div>`,
+    html: `<h3>${upper(own(ruler))} em ${SIG[sky.sign[ruler]][0]}</h3><p class="lead">${RULER_LINE[index][sky.sign[ruler]]}</p>${ruler === 1 && sky.moonMaybe ? "<small>A Lua trocou de signo no dia em que você nasceu. Sem a hora, esse é o mais provável.</small>" : ""}<h3>Por que ${MONTHS[year.best].toLowerCase()}?</h3><p class="dsky">${year.why}</p><h3>O seu lado ${SIG[sky.sign[side]][0]}, que vem ${side === 1 ? "da" : "do"} ${PLANET[side][0]}</h3><p>${BOX_SIGN[index][sky.sign[side]]}</p><h3>${WORDS[pick][0]}, a palavra que você estourou</h3><p>${line}</p><h3>O sinal de que começou</h3><p>${one([...v.cue, ...more.cue], "cue")}</p>${ask("sig", SIGNAL[shuffled(seed, "sig", index)])}<div class="ask"><p><b>A Luna quer saber:</b> ${one([...v.ask, ...more.ask], "ask")}</p>${ask("ask", ANSWER[shuffled(seed, "ans", index)])}</div>`,
   };
 }
 
-const doAvoid = (a: string[]) => `<div class="yn"><p><b>Faça</b><br>${a[5]}</p><p><b>Evite</b><br>${a[6]}</p></div>`;
+/** Cartões que viram. O título também muda a cada caixa e a cada mês. */
+const doAvoid = (label: string[], yes: string, no: string) => `<div class="yn"><p><b>${label[0]}</b><br>${yes}</p><p><b>${label[1]}</b><br>${no}</p></div>`;
 
 /** Parte grátis: signo, virada e só o nome do mês da caixa escolhida. */
 export function lunaFree(record: LunaRecord) {
@@ -165,6 +192,7 @@ export function lunaFree(record: LunaRecord) {
     name: record.name, sign, cusp: cuspOf(record.birthDate), picks: record.picks, card: record.card,
     box: record.box, boxMonth: read ? MONTHS[read.best] : null, boxText: box ? box[2] : null,
     boxRead: read && { bars: read.bars, html: read.html },
+    shut: record.box === null ? [] : THEME_MORE[record.box].map((x) => x[0]),
     moons: MOON.length,
   };
 }
@@ -174,57 +202,55 @@ export function lunaFull(record: LunaPerson) {
   const s = signOf(record.birthDate), sky = natalSky(record.birthDate);
   const area = (z: number) => AREA[(z - s + 12) % 12];
 
+  const seed = seedOf(record), draw = drawer(seed);
   // Cada encontro aparece numa caixa só, para as listas não se repetirem.
-  const used = new Set<string>();
+  const used = new Set<string>(), idOf = (x: Meet) => `${x.who}${x.natal}${x.month}-${x.day}`;
   const years = yearsOf(sky, s);
   const boxes = BOXES.map(([name, house, text], i) => {
-    const z = (s + house) % 12, when = span(z), read = boxReading(record, i, sky, years), v = VAR[i];
-    const days = noRepeat(meetings(sky, POINTS[i]).filter((x) => !used.has(`${x.who}${x.natal}${x.month}-${x.day}`))
-      .sort((a, b) => b.power * (b.natal === POINTS[i][0] ? 1.5 : 1) - a.power * (a.natal === POINTS[i][0] ? 1.5 : 1)), 4)
-      .sort((a, b) => a.month - b.month || a.day - b.day);
-    days.forEach((x) => used.add(`${x.who}${x.natal}${x.month}-${x.day}`));
+    const z = (s + house) % 12, when = span(z), read = boxReading(record, i, sky, years), v = VAR[i], more = BOX_MORE[i];
+    const touches = meetings(sky, POINTS[i]);
+    const strong = touches.filter((x) => !used.has(idOf(x))).sort((a, b) => b.power * (b.natal === POINTS[i][0] ? 1.5 : 1) - a.power * (a.natal === POINTS[i][0] ? 1.5 : 1)).slice(0, 4);
+    strong.forEach((x) => used.add(idOf(x)));
+    const top = strong[0];
     return {
       name, text, month: MONTHS[read.best], read: { bars: read.bars, html: read.html },
-      html: `<h3>Os seus dias em 2027</h3>${i ? "" : "<p>Saem do céu do dia em que você nasceu. Outra pessoa do seu signo tem outras datas.</p>"}<ul>${days.map(meetItem).join("")}</ul><p>O Sol passa por essa área de <b>${between(when.from, when.to)}</b>.${i === 0 ? ` Vênus passa por ali de <b>${venusIn(z)}</b>.` : ""}</p><h3>O que acontece</h3><p>${v.what[vary(record, sky, i, 4, 4)]}</p>${doAvoid(["", "", "", "", "", v.yes[vary(record, sky, i, 2, 5)], v.no[vary(record, sky, i, 3, 5)]])}`,
+      // Dias da pessoa em cada mês, para o gráfico.
+      dates: MONTHS.map((_, m) => [...new Set(touches.filter((x) => x.month === m).map((x) => x.day))].sort((a, b) => a - b)),
+      html: `<h3>Os seus dias em 2027</h3>${skyList([...strong].sort(byDate))}${top ? `<p class="ask"><b>Marque ${top.day}/${top.month + 1}:</b> ${draw([...THEME_DAY[i], ...more.day], `day${i}`)}.</p>` : ""}<p class="dsky">O Sol passa por essa área de <b>${between(when.from, when.to)}</b>.${i === 0 ? ` Vênus passa por ali de <b>${venusIn(z)}</b>.` : ""}</p><h3>O que acontece</h3><p>${draw([...v.what, ...more.what], `what${i}`)}</p>${THEME_MORE[i].map(([title, options], k) => `<h3>${title}</h3><p>${draw([...options, ...(k ? more.two : more.one)], `more${i}-${k}`)}</p>`).join("")}${doAvoid(FLIP[i], draw([...v.yes, ...more.yes], `yes${i}`), draw([...v.no, ...more.no], `no${i}`))}`,
     };
   });
+  const rankOf = (i: number, m: number) => years[i].bars.filter((v, k) => v > years[i].bars[m] || (v === years[i].bars[m] && k < m)).length;
 
   const all = meetings(sky, [0, 1, 2, 3, 4, 5]);
   const months = MONTHS.map((label, i) => {
-    const stars = boxes.filter((b) => b.month === label).map((b) => b.name);
-    const house = (monthSign(i) - s + 12) % 12, base = AREA[house], more = AREA_MORE[house];
-    const pickOne = (kind: number, first: string) => [first, more[kind * 2], more[kind * 2 + 1]][vary(record, sky, i, kind, 3)];
-    const a = [base[0], base[1], ...[0, 1, 2, 3, 4].map((kind) => pickOne(kind, base[kind + 2]))];
-    const mine = noRepeat(all.filter((x) => x.month === i).sort((x, y) => y.power - x.power), 5).sort((x, y) => x.day - y.day);
+    const stars = boxes.map((b, k) => (b.month === label ? k : -1)).filter((k) => k >= 0);
+    const house = (monthSign(i) - s + 12) % 12, base = AREA[house], old = AREA_MORE[house], more = MONTH_MORE[house];
+    // Os 2 temas do mês: o que está no auge (ou um da vez) e outro, conforme a força dele no mês.
+    const t1 = stars[0] ?? shuffled(seed, "theme", i), t2 = [5, 6].map((k) => shuffled(seed, "theme", i + k)).find((k) => k !== t1)!;
+    const mine = all.filter((x) => x.month === i).sort((x, y) => y.power - x.power).slice(0, 5), top = mine[0];
     const events: Array<[number, string]> = [
-      ...MOON.filter((x) => x[0] === i).map((x): [number, string] => [x[1], `Lua ${x[2] ? "cheia" : "nova"} em ${SIG[x[3]][0]}: ${x[2] ? "ponto alto n" : "comece algo n"}${area(x[3])[0]}.`]),
-      ...VEN.filter((x, k) => x[0] === i && k > 0).map((x): [number, string] => [x[1], `Vênus entra em ${SIG[x[2]][0]}: leveza para ${area(x[2])[0]}.`]),
+      ...MOON.filter((x) => x[0] === i).map((x): [number, string] => [x[1], `Lua ${x[2] ? "cheia" : "nova"} em ${SIG[x[3]][0]}, na área d${area(x[3])[0]}`]),
+      ...VEN.filter((x, k) => x[0] === i && k > 0).map((x): [number, string] => [x[1], `Vênus entra em ${SIG[x[2]][0]}, na área d${area(x[2])[0]}`]),
       ...MER.filter((x) => x[0] === i).map((x): [number, string] => [x[1], x[2]]),
-      ...(i === 6 ? [[26, `Júpiter entra em Virgem. A área que mais cresce passa a ser ${area(5)[0]}.`] as [number, string]] : []),
+      ...(i === 6 ? [[26, `Júpiter entra em Virgem, na área d${area(5)[0]}`] as [number, string]] : []),
     ].sort((x, y) => x[0] - y[0]);
     return {
-      theme: a[1],
-      html: `<h2>${label}: ${a[1].toLowerCase()}</h2>${stars.length ? `<p class="ask"><b>O auge do ano em:</b> ${stars.join(" e ")}.</p>` : ""}<p>${a[2]}</p><h3>No amor</h3><p>${a[3]}</p><h3>No dinheiro</h3><p>${a[4]}</p>${doAvoid(a)}${mine.length ? `<h3>Os seus dias</h3><ul>${mine.map(meetItem).join("")}</ul>` : ""}<h3>O céu do mês</h3><ul>${events.map((e) => `<li><b>${e[0]}/${i + 1}</b><span>${e[1]}</span></li>`).join("")}</ul>`,
+      theme: base[1],
+      html: `<h2>${label}: ${base[1].toLowerCase()}</h2>${stars.length ? `<p class="ask dsky"><b>O auge do ano em:</b> ${stars.map((k) => BOXES[k][0]).join(" e ")}.</p>` : ""}<p>${draw([base[2], old[0], old[1], ...more.what], `m-what${i}`)}</p><h3>${BOXES[t1][0]}</h3><p>${draw([...MONTH_THEME[t1], ...MONTH_THEME_2[t1], ...(t1 === 1 ? [base[4], old[4], old[5]] : [])], `m-theme${i}`)}</p><h3>${BOXES[t2][0]}</h3><p>${upper(draw([THEME_TIP[t2][rankOf(t2, i)]], `m-tip${i}`))} ${draw([...MONTH_THEME[t2], ...MONTH_THEME_2[t2]], `m-second${i}`)}</p>${doAvoid(FLIP[10 + i], draw([base[5], old[6], old[7], ...more.yes], `m-yes${i}`), draw([base[6], old[8], old[9], ...more.no], `m-no${i}`))}${top ? `<h3>Os seus dias</h3>${skyList(mine.sort(byDate))}<p class="ask"><b>Marque ${top.day}/${i + 1}:</b> ${draw([...MEET[top.who][top.natal], ...[t1, t2].flatMap((k) => [...THEME_DAY[k], ...BOX_MORE[k].day])], `m-day${i}`)}.</p>` : ""}<h3>O céu do mês</h3><ul class="dsky">${events.map((e) => `<li><b>${e[0]}/${i + 1}</b><span>${e[1]}</span></li>`).join("")}</ul>`,
     };
   });
 
   const card = CARDS[record.card];
-  const jup = noRepeat(all.filter((x) => x.who === 3).sort((a, b) => b.power - a.power), 5).sort((a, b) => a.month - b.month || a.day - b.day);
+  const jup = all.filter((x) => x.who === 3).sort((a, b) => b.power - a.power).slice(0, 5).sort(byDate);
+  const grow = (house: number) => draw([AREA[house][2], AREA_MORE[house][0], AREA_MORE[house][1], ...MONTH_MORE[house].what].filter((x) => !/mês|ano-novo/i.test(x)), `grow${house}`);
   const self = [
-    `<h2>O céu do seu nascimento</h2>${[["por dentro, você", 1], ["pensando, você", 2], ["no amor, você", 3], ["na hora de agir, você", 4], ["quando cresce, você", 5]].map(([how, p]) => `<p><b>${PLANET[p as number][0]} em ${inSign(sky, p as number)}:</b> ${how} ${SIG[sky.sign[p as number]][1]}.</p>`).join("")}<p>É por isso que duas pessoas de ${SIG[s][0]} não são iguais, nem têm o mesmo 2027.</p>`,
-    `<h2>${card[0]}</h2><p>${card[1]}</p><p>Carta sorteada é pergunta, não sentença.</p>`,
-    ...record.picks.map((i) => `<h2>${WORDS[i][0]}</h2><p>${WORDS[i][1]}</p><h3>Sua força</h3><p>${DEEP[i][0]}</p><h3>O outro lado</h3><p>${DEEP[i][1]}</p><h3>No amor</h3><p>${DEEP[i][2]}</p>`),
-    `<h2>Onde 2027 cresce</h2>${jup.length ? `<h3>Quando Júpiter toca o seu céu</h3><ul>${jup.map(meetItem).join("")}</ul>` : ""}<p>Júpiter, ligado a crescimento, fica em Leão até <b>26/7</b>. Para você, a área que mais ganha espaço é <b>${area(4)[0]}</b>. ${area(4)[2]}</p><p>Depois ele passa para Virgem, e o foco vira <b>${area(5)[0]}</b>. ${area(5)[2]}</p>`,
+    `<h2>O céu do seu nascimento</h2><p class="dsky">${[0, 1, 2, 3, 4, 5].map((p) => `<b>${PLANET[p][0]}</b> em ${p ? inSign(sky, p) : SIG[s][0]}`).join(", ")}.</p>${[["Por dentro", MOON_IN[sky.sign[1]]], ["No amor", draw(VENUS_IN[sky.sign[3]], "venus")], ["Na hora de agir", MARS_IN[sky.sign[4]]], ["Para crescer", JUPITER_IN[sky.sign[5]]]].map(([how, text]) => `<p><b>${how}, você</b> ${text}.</p>`).join("")}`,
+    `<h2>${card[0]}</h2><p>${card[1]}</p><small>Carta sorteada é pergunta, não sentença.</small>`,
+    ...record.picks.map((i) => `<h2>${WORDS[i][0]}</h2><p>${draw([WORDS[i][1], ...WORD_DEEP[i][0]], `w${i}`)}</p><h3>Sua força</h3><p>${draw([DEEP[i][0], ...WORD_DEEP[i][1]], `f${i}`)}</p><h3>O outro lado</h3><p>${draw([DEEP[i][1], DEEP[i][2], ...WORD_DEEP[i][2]], `o${i}`)}</p>`),
+    `<h2>Onde 2027 cresce</h2>${jup.length ? `<h3>Quando Júpiter toca o seu céu</h3>${skyList(jup)}` : ""}<h3>Até 26/7: ${area(4)[0]}</h3><p>${grow((4 - s + 12) % 12)}</p><h3>Depois: ${area(5)[0]}</h3><p>${grow((5 - s + 12) % 12)}</p>`,
   ];
   return { boxes, months, self };
 }
-
-/** Recado do mês a dois: pede conversa, leve ou favorável. */
-const TONE = [
-  ["<b>Mês de conversar:</b> falem cedo, antes de acumular.", "<b>Mês de conversar:</b> um vai querer correr e o outro parar. Avisem o ritmo.", "<b>Mês de conversar:</b> escolham um assunto por vez e deixem o resto para depois.", "<b>Mês de conversar:</b> perguntem antes de supor. Metade da briga some aí."],
-  ["<b>Mês leve:</b> bom para manter os combinados.", "<b>Mês leve:</b> aproveitem para rir de alguma coisa boba juntos.", "<b>Mês leve:</b> dá para resolver uma pendência sem drama.", "<b>Mês leve:</b> cuidem do básico, como jantar, abraço e sono."],
-  ["<b>Mês de vocês:</b> marquem algo especial.", "<b>Mês de vocês:</b> é a hora daquele pedido ou daquele plano.", "<b>Mês de vocês:</b> digam em voz alta o que está dando certo.", "<b>Mês de vocês:</b> tirem um dia só para os dois, sem mais ninguém."],
-];
 
 /** "Nós dois": as escolhas sobre a outra pessoa já foram feitas? (compras antigas só tinham a data) */
 export const duoReady = (duo: LunaDuo) => duo.picks?.length === 3 && duo.card !== undefined && duo.phase !== undefined;
@@ -237,7 +263,13 @@ export function lunaDuo(record: LunaPerson, duo: LunaDuo) {
   const apart = (a: number, b: number) => Math.min((a - b + 12) % 12, (b - a + 12) % 12);
   // química: Vênus de um com Marte do outro; futuro: Júpiter dos dois
   const heat = apart(me[4], them[3]), dream = apart(me[5], them[5]);
-  const pair = PAR[distance], bond = [BOND[heat][0], BOND[heat][1], BOND[distance][2], BOND[dream][3]], picks = duo.picks ?? [], card = PAIRCARDS[duo.card ?? 0], phase = PHASE[duo.phase ?? 0];
+  const seed = `${seedOf(record)}|${duo.birthDate}|${duo.picks?.join()}|${duo.card}|${duo.phase}`, draw = drawer(seed);
+  const pair = PAR[distance], picks = duo.picks ?? [], card = PAIRCARDS[duo.card ?? 0], phase = PHASE[duo.phase ?? 0];
+  /** Texto da combinação: o de sempre ou a segunda opção. */
+  const two = (text: string, at: number, alt: number) => draw([text, PAIR_ALT[at][alt]], `pair${alt}`);
+  // Se os dois têm o mesmo signo, lê a outra pessoa por outro planeta, para o texto não sair igual.
+  const loveBy = [3, 5, 4, 1].find((p) => them[p] !== me[1]) ?? 3, fightBy = [4, 1, 3, 5].find((p) => them[p] !== me[4]) ?? 4;
+  const withPlanet = (p: number, sign: number) => `com ${PLANET[p][0]} em ${SIG[sign][0]}`;
   const n = duo.name ? esc(duo.name) : "essa pessoa", N = duo.name ? n : "Essa pessoa";
   const fill = (text: string) => text.replaceAll("{n}", n).replaceAll("{N}", N);
   // Quanto um signo do céu favorece os dois ao mesmo tempo (aspectos com o Sol de cada um).
@@ -248,18 +280,18 @@ export function lunaDuo(record: LunaPerson, duo: LunaDuo) {
 
   const same = picks.filter((i) => record.picks.includes(i)).map((i) => WORDS[i][0]);
   const parts = [
-    { title: "O jeito de amar", punch: me[3] === them[3] ? "Mesmo coração" : "Dois jeitos", html: `<h3>Você, com Vênus em ${SIG[me[3]][0]}</h3><p>Você ${LOVE[me[3]][0]}</p><h3>${N}, com Vênus em ${SIG[them[3]][0]}</h3><p>${N} ${LOVE[them[3]][0]}</p><h3>O que conquista ${n}</h3><p>${LOVE[them[3]][2]}</p><h3>O que conquista você</h3><p>${LOVE[me[3]][2]}</p>` },
-    { title: "O que une vocês", punch: pair[0], html: `<p class="lead">${pair[1]}</p><h3>${phase[0]}</h3><p>${fill(phase[1])}</p><h3>As duas Luas</h3><p>${NEST[apart(me[1], them[1])]}</p><h3>Para onde vocês vão</h3><p>${bond[3]}</p>` },
-    { title: "A química", punch: bond[0], html: `<p class="lead">${bond[1]}</p><h3>O seu Marte e a Vênus de ${n}</h3><p>${SPARK[heat]}</p><h3>No dia a dia e no dinheiro</h3><p>${bond[2]}</p>` },
-    { title: "Onde pega", punch: "Respira antes", html: `<p class="lead">${pair[2]}</p><h3>Na briga</h3><p>Você, com Marte em ${SIG[me[4]][0]}, ${LOVE[me[4]][1]}</p><p>${N}, com Marte em ${SIG[them[4]][0]}, ${LOVE[them[4]][1]}</p><h3>O que ${n} precisa ouvir</h3><p class="ask">“${LOVE[them[1]][3]}”</p><h3>O combinado da Luna</h3><p>${pair[3]}</p>` },
-    { title: `O que você vê em ${n}`, punch: picks.map((i) => WORDS[i][0]).join(", "), html: `${picks.map((i) => `<h3>${WORDS[i][0]}</h3><p>${fill(SEEN[i][0])}</p><p><b>Quando aperta:</b> ${fill(SEEN[i][1])}</p>`).join("")}<p class="ask">${same.length ? `<b>Repara:</b> ${same.join(" e ")} ${same.length > 1 ? "estão" : "está"} nas suas palavras também. O que você enxerga em ${n} mora em você.` : `<b>Repara:</b> nenhuma palavra é igual às suas. Você se encanta pelo que é diferente, e é aí que vocês mais aprendem.`}</p>` },
-    { title: "A carta de vocês", punch: card[0], html: `<p class="lead">${card[1]}</p><h3>Façam juntos</h3><p>${card[2]}</p><p>Carta sorteada é pergunta para os dois, não sentença.</p>` },
+    { title: "O jeito de amar", punch: me[3] === them[3] ? "Mesmo coração" : "Dois jeitos", html: `<h3>Você, ${withPlanet(1, me[1])}</h3><p>Você ${LOVE[me[1]][0]}</p><h3>${N}, ${withPlanet(loveBy, them[loveBy])}</h3><p>${N} ${LOVE[them[loveBy]][0]}</p><h3>O que conquista ${n}</h3><p>${LOVE[them[loveBy]][2]}</p><h3>O que conquista você</h3><p>${LOVE[me[1]][2]}</p>` },
+    { title: "O que une vocês", punch: pair[0], html: `<p class="lead">${two(pair[1], distance, 0)}</p><h3>${phase[0]}</h3><p>${fill(draw([phase[1], ...PHASE_ALT[duo.phase ?? 0]], "phase"))}</p><h3>As duas Luas</h3><p>${two(NEST[apart(me[1], them[1])], apart(me[1], them[1]), 6)}</p><h3>Para onde vocês vão</h3><p>${two(BOND[dream][3], dream, 5)}</p>` },
+    { title: "A química", punch: BOND[heat][0], html: `<p class="lead">${two(BOND[heat][1], heat, 3)}</p><h3>O seu Marte e a Vênus de ${n}</h3><p>${two(SPARK[heat], heat, 7)}</p><h3>No dia a dia e no dinheiro</h3><p>${two(BOND[distance][2], distance, 4)}</p>` },
+    { title: "Onde pega", punch: "Respira antes", html: `<p class="lead">${two(pair[2], distance, 1)}</p><h3>Na briga</h3><p>Você, ${withPlanet(4, me[4])}, ${LOVE[me[4]][1]}</p><p>${N}, ${withPlanet(fightBy, them[fightBy])}, ${LOVE[them[fightBy]][1]}</p><h3>O que ${n} precisa ouvir</h3><p class="ask">“${LOVE[them[1]][3]}”</p><h3>O combinado da Luna</h3><p>${two(pair[3], distance, 2)}</p>` },
+    { title: `O que você vê em ${n}`, punch: picks.map((i) => WORDS[i][0]).join(", "), html: `${picks.map((i) => `<h3>${WORDS[i][0]}</h3><p>${fill(draw([SEEN[i][0], SEEN_ALT[i][0]], `seen${i}`))}</p><p><b>Quando aperta:</b> ${fill(draw([SEEN[i][1], SEEN_ALT[i][1]], `tight${i}`))}</p>`).join("")}<p class="ask dsky"><b>Em comum com as suas palavras:</b> ${same.length ? same.join(" e ") : "nenhuma. Você se encanta pelo que é diferente"}.</p>` },
+    { title: "A carta de vocês", punch: card[0], html: `<p class="lead">${card[1]}</p><h3>Façam juntos</h3><p>${card[2]}</p><small>Carta sorteada é pergunta para os dois, não sentença.</small>` },
   ];
 
   const xray = XRAY.map(({ name, by, text }, i) => {
     // Mercúrio, Vênus e Marte, Lua, Sol e Júpiter dos dois
     const level = by[[apart(me[2], them[2]), heat, apart(me[1], them[1]), distance, dream][i]];
-    return { name, level, text: text[level <= 2 ? 0 : level === 3 ? 1 : 2] };
+    return { name, level, text: draw([text[level <= 2 ? 0 : level === 3 ? 1 : 2], ...XRAY_TIPS[i]], `xray${i}`) };
   });
 
   // Os 3 meses mais favoráveis e os 3 que pedem mais conversa; o resto é leve.
@@ -275,27 +307,26 @@ export function lunaDuo(record: LunaPerson, duo: LunaDuo) {
   const focusOf = (house: number) => (house === 0 ? "a própria vida" : AREA[house][0]);
   // O melhor dia do mês para cada um, pelo Sol, Vênus e Marte sobre a Lua, a Vênus e o Sol do nascimento.
   const days = [meetings(mySky, [0, 1, 3]), meetings(theirSky, [0, 1, 3])].map((list) => list.filter((x) => x.who < 3).sort((a, b) => b.power - a.power));
-  const seen = Math.floor(theirSky.lon[1] / 5) + Math.floor(mySky.lon[3] / 5) + record.card;
+  const ideas = [...COUPLE_IDEAS, ...COUPLE_DAY.map((x) => `${upper(x)}.`), ...DATES.flat().map((x) => `${x}.`)];
   const months = MONTHS.map((label, i) => {
-    const hers = days[1].find((x) => x.month === i), his = days[0].find((x) => x.month === i);
     const z = monthSign(i), mine = (z - s + 12) % 12, theirs = (z - o + 12) % 12, rank = order.indexOf(i);
     const level = rank < 3 ? 2 : rank > 8 ? 0 : 1;
     const focus = mine === theirs ? `O foco de vocês dois é o mesmo: <b>${focusOf(mine)}</b>.` : `<b>O foco para você:</b> ${focusOf(mine)}.<br><b>Para ${n}:</b> ${focusOf(theirs)}.`;
+    const good = days.map((list, k) => skyList(list.filter((x) => x.month === i).slice(0, 2).sort(byDate), (x) => skyText(x, k ? n : ""))).join("");
     return {
       level, tag: ["Conversar", "Leve", "De vocês"][level],
-      html: `<h2>${label} a dois</h2><p>${focus}</p><h3>No amor</h3><p>${[AREA[mine][3], AREA_MORE[mine][2], AREA_MORE[mine][3]][(vary(record, mySky, i, 1, 3) + Math.floor(theirSky.lon[3] / 7)) % 3]}</p><h3>O que agrada ${n}</h3><p>${upper(PLEASE[theirs][(seen + i) % 3])}.</p>${his || hers ? `<h3>Dias bons</h3><ul>${his ? `<li><b>${his.day}/${i + 1}</b><span>Para você: ${meetLine(his)}.</span></li>` : ""}${hers ? `<li><b>${hers.day}/${i + 1}</b><span>Para ${n}: ${MEET_OTHER[hers.who][hers.natal]}.</span></li>` : ""}</ul>` : ""}<p class="ask">${TONE[level][(rank + record.card + (duo.card ?? 0) + picks[0]) % 4 || 0]}</p>`,
+      html: `<h2>${label} a dois</h2><p class="dsky">${focus}</p><h3>${["Para destravar a conversa", "Para manter leve", "Para celebrar"][level]}</h3><p>${draw([...ideas, AREA[mine][3], AREA_MORE[mine][2], AREA_MORE[mine][3]], `idea${i}`)}</p><h3>O que agrada ${n}</h3><p>${upper(draw([...PLEASE[theirs], ...PLEASE_ALT[theirs]], `please${i}`))}.</p>${good ? `<h3>Dias bons</h3>${good}` : ""}`,
     };
   });
 
   const nights = MOON.map((x) => ({ x, value: both(x[3]) })).sort((a, b) => b.value - a.value || a.x[0] - b.x[0]).slice(0, 5)
     .sort((a, b) => a.x[0] - b.x[0] || a.x[1] - b.x[1])
-    .map(({ x }) => `<li><b>${x[1]}/${x[0] + 1}</b><span>Lua ${x[2] ? "cheia" : "nova"} em ${SIG[x[3]][0]}: ${x[2] ? "noite boa para falar do que sentem." : "bom dia para combinar algo novo."}</span></li>`).join("");
+    .map(({ x }) => `<li><b>${x[1]}/${x[0] + 1}</b><span>Lua ${x[2] ? "cheia" : "nova"} em ${SIG[x[3]][0]}</span></li>`).join("");
 
-  const a = me[3] % 4, b = them[3] % 4, mine = DATES[a], theirs = DATES[b], extra = DATES[(b + 2) % 4];
   return {
     type: pair[0], signs: [s, o], phase: phase[0], words: picks.map((i) => WORDS[i][0]), parts, xray, months,
-    dates: `<h2>Datas para marcar a dois</h2><p>O melhor período é de <b>${between(when.from, when.to)}</b>, com o Sol em ${SIG[best][0]}.</p><ul>${nights}</ul>`,
-    ideas: [...theirs, ...(a === b ? extra : mine)],
-    send: SEND[them[1]], week: WEEK.map((options, i) => options[(seen + i * (1 + (record.card % 2))) % 3]),
+    dates: `<h2>Datas para marcar a dois</h2><p class="dsky">O melhor período é de <b>${between(when.from, when.to)}</b>, com o Sol em ${SIG[best][0]}.</p><ul class="dsky">${nights}</ul>`,
+    ideas: Array.from({ length: 6 }, (_, i) => draw(ideas, `date${i}`).replace(/\.$/, "")),
+    send: SEND[them[1]], week: WEEK.map((options, i) => draw([...options, ...WEEK_ALT[i]], `week${i}`)),
   };
 }

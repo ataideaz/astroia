@@ -1,0 +1,196 @@
+// Mais opções de texto (pago), para duas pessoas quase nunca lerem a mesma frase. Só no servidor.
+// Meta do dono: no máximo 10% de repetição, no mesmo resultado e entre pessoas do mesmo signo.
+
+/** Por caixa, somadas às de luna-person.ts e luna-theme.ts. */
+export const BOX_MORE: Array<{ cue: string[]; ask: string[]; what: string[]; yes: string[]; no: string[]; one: string[]; two: string[]; day: string[] }> = [
+  {
+    cue: ["Alguém repara num detalhe seu que quase ninguém nota.", "Você demora a dormir relendo uma conversa.", "Um nome aparece em três lugares na mesma semana.", "O silêncio com certa pessoa fica gostoso, e não estranho.", "Você ri à toa olhando para o celular."],
+    ask: ["Que tipo de carinho você finge que não precisa?", "O que você aprendeu com o último fim?", "Quem te conhece no seu pior dia?", "Que pergunta você tem medo de fazer a dois?", "Quando foi que amar ficou fácil para você?"],
+    what: ["Fica difícil disfarçar o que sente. O corpo entrega antes da boca.", "Pequenas gentilezas ganham peso de declaração.", "Um limite dito com calma melhora o que parecia perdido.", "Ciúme, saudade e desejo pedem nome próprio, e não indireta.", "O romance volta pela porta da amizade.", "Duas agendas precisam virar uma por algumas horas. O resto se ajeita."],
+    yes: ["Prepare uma surpresa que não custe nada.", "Diga o que te magoou sem usar \"sempre\" nem \"nunca\".", "Aceite um convite para dançar.", "Beije com calma, como no primeiro mês.", "Pergunte pelo sonho antigo de quem você gosta."],
+    no: ["Vigiar a última hora em que a pessoa ficou on-line.", "Fazer promessa no meio de uma briga.", "Chamar de destino o que é só carência.", "Contar para todo mundo antes de contar para quem importa.", "Aceitar um talvez por meses."],
+    one: ["Diga sim para um aniversário em que você conhece só duas pessoas.", "Faça um curso presencial: afinidade nasce no intervalo.", "Dê uma segunda chance a uma primeira impressão morna.", "Cuide do seu brilho antes de procurar plateia.", "Fale claro no segundo encontro sobre o que procura.", "Desligue por uma semana a busca e olhe em volta."],
+    two: ["Criem um código secreto para pedir socorro em festa chata.", "Durmam uma noite sem resolver a discussão e retomem com café.", "Dividam uma sobremesa e um segredo.", "Agradeçam em voz alta por uma tarefa invisível.", "Marquem um dia sem falar de contas, filhos ou trabalho.", "Voltem ao lugar onde tudo começou, ou inventem um novo."],
+    day: ["escolha um perfume e uma conversa boa", "convide sem inventar desculpa", "responda com o coração aberto", "escreva um bilhete à mão", "segure a mão um pouco mais"],
+  },
+  {
+    cue: ["Uma pessoa próxima fala de investimento no almoço.", "O cartão é recusado e te obriga a parar um minuto.", "Você acha uma nota esquecida no bolso de um casaco.", "Uma promoção perde a graça antes de você pagar.", "Alguém agradece por algo que você deveria ter cobrado."],
+    ask: ["Quanto custa por mês a sua tranquilidade?", "Que luxo pequeno faz a sua vida melhor de verdade?", "O que você ensinaria sobre dinheiro para uma criança?", "Se ganhasse o dobro, o que continuaria igual?", "Que conta tira o seu sono, e quem poderia ajudar?"],
+    what: ["Uma decisão adiada sobre gastos fica madura.", "Você descobre que segurança também se constrói com pouco.", "Um combinado de casa sobre contas precisa ser escrito.", "Surge a chance de trocar uma dívida cara por outra mais leve.", "O que era aperto começa a virar aprendizado.", "Comprar menos e melhor passa a fazer sentido."],
+    yes: ["Olhe o extrato com um marca-texto na mão.", "Defina um teto para o fim de semana.", "Faça três orçamentos antes de fechar.", "Guarde as moedas de um mês num pote.", "Pergunte pelo desconto. O pior que pode ouvir é não."],
+    no: ["Entrar em investimento que ninguém consegue explicar.", "Usar o limite do cartão como se fosse salário.", "Bancar o jantar para impressionar.", "Fugir do aplicativo do banco.", "Pedir emprestado para pagar outro empréstimo."],
+    one: ["Uma indicação sua pode render comissão ou troca.", "Aulas de algo que você domina têm mais procura do que parece.", "Alugar o que fica parado, de furadeira a vaga de garagem.", "Um pedido de reajuste bem escrito.", "Sobras de projeto antigo que ainda podem ser vendidas.", "Um trabalho curto de fim de semana, com data para acabar."],
+    two: ["No plano de celular que ninguém revisa há anos.", "Na taxa do banco que você nem sabia que pagava.", "Nas compras feitas depois das dez da noite.", "No remédio, no conserto e na multa que um lembrete evitaria.", "Na vergonha de dizer que está sem dinheiro.", "No estoque de coisas repetidas dentro do armário."],
+    day: ["peça desconto com um sorriso", "pague a parcela que mais te irrita", "venda o que está encostado", "monte a lista antes do mercado", "converse sobre contas sem acusar"],
+  },
+  {
+    cue: ["Um concorrente ou colega copia o seu jeito.", "A reunião que era chata termina com uma proposta.", "Você sente tédio onde antes sentia medo.", "Alguém de outra área pede cinco minutos.", "Seu nome entra numa lista que você nem conhecia."],
+    ask: ["Que elogio de trabalho você nunca esqueceu?", "Você trabalha para quê, além do salário?", "Que chefe você seria?", "O que você faz melhor quando ninguém olha?", "Qual parte do seu dia deveria acabar?"],
+    what: ["Uma saída ou uma chegada muda as peças do tabuleiro.", "O seu método vira referência, então cobre autoria.", "Uma crítica dura traz uma dica boa escondida.", "Aprender uma ferramenta nova encurta o caminho.", "Você se cansa do improviso e ganha gosto por processo.", "Um convite testa a sua lealdade e o seu preço."],
+    yes: ["Leve uma ideia pronta em uma página só.", "Peça para acompanhar alguém experiente por um dia.", "Organize a sua mesa e o seu nome na internet.", "Negocie prazo antes de aceitar.", "Celebre uma entrega com quem ajudou."],
+    no: ["Falar mal da empresa em grupo de mensagem.", "Assumir o erro dos outros para evitar clima.", "Pedir demissão no calor de uma terça ruim.", "Virar a pessoa indispensável que nunca sai de férias.", "Diminuir o próprio cargo na apresentação."],
+    one: ["Descubra o que tira o sono dessa pessoa e ofereça alívio.", "Mostre o antes e o depois do que você melhorou.", "Agradeça uma orientação antiga e conte no que deu.", "Pergunte o que falta para o próximo degrau e anote na hora.", "Escolha um dia calmo: segunda cedo e sexta à tarde, não.", "Leve duas opções. Quem escolhe se compromete."],
+    two: ["Convide para o café quem acabou de chegar.", "Troque uma tarefa que você odeia por uma que o outro odeia.", "Elogie um detalhe técnico, desses que só quem entende percebe.", "Não entre na fofoca do corredor. Ela sempre volta com o seu nome.", "Ensine um atalho seu. Generosidade também constrói carreira.", "Marque o que ficou combinado por escrito, sem formalidade."],
+    day: ["fale primeiro na reunião", "assine o que você criou", "procure um mentor", "desligue o computador na hora certa", "aceite o desafio, com condições"],
+  },
+  {
+    cue: ["Você explica a ideia para alguém e a pessoa pede para participar.", "Aparece de graça algo que você ia comprar para começar.", "Você perde a hora mexendo nisso.", "Um prazo de outra pessoa combina com o seu plano.", "O medo de começar fica menor que a preguiça de adiar."],
+    ask: ["O que você criaria se pudesse errar em segredo?", "Que projeto seu merece um enterro digno?", "Como você vai saber que deu certo?", "De quem você precisa de permissão, e por quê?", "Que parte disso te diverte?"],
+    what: ["Aparece uma primeira pessoa interessada, e ela vale por um exército.", "O obstáculo é menor do que o medo desenhou.", "Dizer não para outra coisa libera as mãos.", "A ideia muda de forma e fica mais sua.", "Você entende que terminar também é talento.", "Uma limitação de verba ou de tempo deixa tudo mais criativo."],
+    yes: ["Grave um vídeo de um minuto explicando o plano.", "Copie a estrutura de algo que funciona e mude o recheio.", "Trabalhe vinte minutos antes de abrir as redes.", "Peça uma opinião sincera a quem é do ramo.", "Escreva o último passo e venha voltando."],
+    no: ["Esperar a segunda-feira perfeita.", "Mudar o nome pela quinta vez.", "Transformar todo passatempo em negócio.", "Aceitar sócio só por medo de ir só.", "Apagar tudo depois de uma crítica."],
+    one: ["Marque um encontro com o projeto, como se fosse uma pessoa.", "Junte três exemplos do que você acha bonito.", "Resolva primeiro o que dá mais medo.", "Dê o dia de hoje como prazo para uma parte pequena.", "Diga a frase \"estou fazendo\", e não \"estou pensando em fazer\".", "Defina o que vai ficar de fora. É metade do trabalho."],
+    two: ["Alguém para rir quando der errado.", "Um registro do caminho, com fotos e datas.", "Uma recompensa boba a cada etapa.", "Um dinheiro separado, por menor que seja.", "A regra de nunca parar dois dias seguidos.", "Um cantinho fixo, com tudo à mão."],
+    day: ["publique sem revisar pela décima vez", "corte a parte que você só mantém por apego", "faça a ligação que destrava", "comece antes do café esfriar", "assuma o plano em público"],
+  },
+  {
+    cue: ["Uma criança faz a pergunta que os adultos evitam.", "Um cheiro de comida te leva para outra década.", "Você defende alguém da família sem perceber.", "Um vizinho vira personagem da sua semana.", "Você sente falta de um barulho que antes incomodava."],
+    ask: ["Quem é o seu lugar seguro?", "O que você faz igual a quem te criou?", "Que conversa de família ainda não aconteceu?", "Qual cômodo da sua casa mais parece com você?", "O que você gostaria que lembrassem de você nos almoços?"],
+    what: ["Um papel que você sempre fez na família pode ser recusado com carinho.", "Um parente distante traz notícia que aproxima.", "Alguém envelhece, alguém cresce, e a casa muda de tamanho.", "Regras velhas perdem o sentido, e outras nascem na conversa.", "Uma lembrança boa conserta parte de uma ruim.", "Dividir o mesmo teto pede um acordo novo."],
+    yes: ["Plante algo num vaso e deixe na janela.", "Conte aos seus uma história em que você passou vergonha.", "Imprima uma foto e coloque num lugar visível.", "Troque as lâmpadas por uma luz mais quente.", "Marque um almoço sem motivo especial."],
+    no: ["Usar o grupo da família como tribunal.", "Comparar irmãos, primos ou filhos.", "Dizer \"tanto faz\" quando faz diferença.", "Assumir a festa inteira para depois reclamar.", "Mexer nas coisas dos outros por bem."],
+    one: ["Criem um rodízio para o lixo, a louça e o mau humor.", "Bata na porta com um pedaço de bolo.", "Reparem juntos naquela goteira que virou piada.", "Deixe um recado engraçado na geladeira.", "Respeite o horário de quem acorda ou dorme diferente.", "Jantem uma vez por semana na mesa, e não no sofá."],
+    two: ["Mande pelo correio algo pequeno e inesperado.", "Peça uma receita e faça ao vivo, por chamada.", "Combinem a próxima visita antes de terminar esta.", "Pergunte do joelho, do cachorro e do jardim.", "Envie uma música que lembra aquela pessoa.", "Perdoe a demora em responder, a sua e a alheia."],
+    day: ["abra a casa para quem te faz bem", "ouça os mais velhos sem relógio", "faça as pazes com um cômodo bagunçado", "diga \"eu tenho orgulho de você\"", "proteja o seu domingo"],
+  },
+  {
+    cue: ["Uma coisa quebra, e você não sente vontade de consertar.", "Você percebe que contou a mesma queixa três vezes.", "Um aniversário ou uma data te faz fazer contas.", "O espelho mostra alguém que você ainda está conhecendo.", "A despedida de outra pessoa mexe mais do que devia."],
+    ask: ["Que hábito está com os dias contados?", "O que você protege que já não precisa de proteção?", "Quem você seria sem essa história?", "Qual verdade você contaria num ônibus a um estranho?", "O que você quer levar, e só isso, para a próxima fase?"],
+    what: ["Uma perda antiga encontra lugar para descansar.", "O que parecia castigo começa a parecer direção.", "Você para de negociar com o que te faz mal.", "Um segredo perde força quando é dividido.", "O fim de uma rotina revela um talento escondido.", "Sobra menos gente em volta, e mais verdade."],
+    yes: ["Mude a senha, a foto e o caminho.", "Marque a data do último dia e cumpra.", "Conte a alguém a decisão, para ela ficar real.", "Chore sem pedir desculpa.", "Agradeça ao que terminou, num papel, e guarde."],
+    no: ["Trocar de cabelo para não trocar de vida.", "Olhar as redes de quem saiu.", "Dizer que está bem por costume.", "Procurar culpado para adiar o luto.", "Esperar que a outra parte dê o último passo."],
+    one: ["O hábito de pedir licença para existir.", "Aquela briga que você ainda ensaia no chuveiro.", "O plano que era sonho de outra pessoa.", "A pressa de provar que superou.", "O contato salvo com um nome que ainda dói.", "A roupa guardada para um corpo ou uma vida que passou."],
+    two: ["Silêncio bom, daqueles que não pedem barulho.", "Uma amizade improvável.", "Coragem para querer pouco, e querer bem.", "Sono pesado, depois de muito tempo.", "Um limite que você nem sabia que tinha.", "Curiosidade pelo que vem, sem precisar saber o quê."],
+    day: ["rasgue, apague ou devolva", "diga a frase que encerra", "faça silêncio antes de responder", "durma em cima da decisão e confirme cedo", "peça companhia para o momento difícil"],
+  },
+  {
+    cue: ["O café para de fazer efeito.", "Você suspira alto e alguém pergunta o que foi.", "Um elogio à sua pele ou ao seu ânimo te pega de surpresa.", "Você deita e percebe o maxilar apertado.", "Uma música te faz dançar sem querer."],
+    ask: ["Qual foi a última vez que você riu até doer?", "O que o seu corpo te pediria se tivesse voz?", "Que pausa você se nega sem motivo?", "De que lugar você sempre volta melhor?", "Que cuidado você daria a um amigo no seu lugar?"],
+    what: ["Um cansaço antigo mostra de onde vem.", "O seu ritmo natural pede respeito, mesmo que não combine com o dos outros.", "Dizer menos sins devolve horas inteiras.", "O prazer de se mexer volta por um caminho inesperado.", "Comer, dormir e rir voltam a ser prioridade.", "A pressa perde a graça, e a vida ganha textura."],
+    yes: ["Tome sol por alguns minutos, com proteção.", "Troque a rolagem da noite por um banho demorado.", "Prepare a roupa e o lanche na véspera.", "Respire contando até quatro, três vezes.", "Sente num banco de praça sem fazer nada."],
+    no: ["Tratar sono como prêmio.", "Pular refeição por falta de agenda.", "Buscar diagnóstico em comentário de vídeo.", "Fazer dieta por raiva de si.", "Responder \"estou na correria\" como se fosse medalha."],
+    one: ["Tire os sapatos ao chegar e sinta o chão.", "Beba um copo de água antes do primeiro compromisso.", "Suba um lance de escada sem pressa.", "Troque a cadeira, a altura da tela ou o travesseiro.", "Massageie as mãos, que trabalham o dia todo.", "Faça a consulta que você vem empurrando."],
+    two: ["Faça uma coisa de cada vez por uma hora.", "Escreva a preocupação e, ao lado, o que depende de você.", "Fique sem opinar em nada por uma tarde.", "Troque \"eu tenho que\" por \"eu escolho\" e veja o que sobra.", "Escute uma música inteira de olhos fechados.", "Fale com você como falaria com uma criança cansada."],
+    day: ["reserve a manhã para você", "pise sem sapato num gramado", "diga não com um sorriso", "tome um banho sem relógio", "coma devagar, sentindo o gosto"],
+  },
+  {
+    cue: ["Você aprende uma palavra em outra língua por acaso.", "Um desconhecido te conta sobre a cidade dele.", "Você sente vontade de dirigir sem destino.", "O filme que você escolhe se passa num lugar com mar ou montanha.", "Alguém pergunta \"vamos?\" antes de dizer para onde."],
+    ask: ["Qual cheiro te lembra viagem?", "Que versão sua só aparece longe de casa?", "Você prefere chegar ou estar a caminho?", "Que lugar te decepcionou e te ensinou algo?", "Onde você passaria um ano inteiro?"],
+    what: ["Um imprevisto no caminho vira a melhor lembrança.", "Vontade de aprender um idioma, uma dança ou uma receita de fora.", "Um convite de amigos muda o seu calendário.", "Ver a sua cidade como turista rende surpresa.", "O desejo de ir embora pode ser só desejo de respirar.", "Alguém que mora longe abre as portas para você."],
+    yes: ["Tome café numa padaria em que você nunca entrou.", "Monte uma lista de dez lugares e risque um.", "Aprenda a dizer obrigado em três línguas.", "Viaje um dia fora da temporada.", "Mande um cartão-postal, de papel mesmo."],
+    no: ["Fotografar tudo e não ver nada.", "Marcar encontro com o cansaço, saindo de madrugada e voltando no mesmo dia.", "Reclamar do lugar por não ser igual à sua casa.", "Contar os dias que faltam para acabar.", "Levar o trabalho escondido na mochila."],
+    one: ["Uma trilha leve, com lanche e silêncio no topo.", "Uma feira de rua numa cidade que você só conhece de placa.", "Uma noite em casa de parentes que você não vê há anos.", "Um trajeto de trem, barco ou balsa.", "Um museu pequeno, desses em que dá para conversar com o guarda.", "Uma praia em dia nublado, sem disputa por cadeira."],
+    two: ["Carregador, remédio de uso e paciência na fila.", "Uma lista de músicas que só toca nessa viagem.", "Um casaco, mesmo que jurem que vai fazer calor.", "Uma pergunta para fazer a cada pessoa que você conhecer.", "Metade dos planos. A outra metade o lugar decide.", "Dinheiro trocado para o doce da estrada."],
+    day: ["entre na rua que sempre te deu curiosidade", "ligue para quem mora longe", "prove uma comida de outro país", "acorde cedo e pegue a estrada vazia", "deixe alguém local escolher o programa"],
+  },
+  {
+    cue: ["Você entende uma piada que antes passava batida.", "Alguém te pede para explicar de novo, e você gosta.", "Uma dúvida te acorda no meio da noite.", "Você assiste a uma aula inteira sem olhar o relógio.", "Uma palavra nova começa a aparecer em todo lugar."],
+    ask: ["Que professor mudou o seu rumo?", "Que assunto te faz perder a hora?", "O que você finge que sabe?", "Em que você é iniciante hoje?", "Que livro você daria para quem quer te entender?"],
+    what: ["Um erro mostra exatamente o que falta estudar.", "Você troca quantidade por atenção, e rende mais.", "Um curso curto muda uma conversa longa.", "Ler sobre outro assunto resolve o seu.", "O medo de prova encolhe quando você treina em voz alta.", "Uma turma, mesmo virtual, te devolve o ânimo."],
+    yes: ["Faça um cartão de memória por dia.", "Assista à aula em velocidade normal, com caderno.", "Pergunte antes de decorar.", "Escolha uma fonte boa e feche as outras abas.", "Escreva uma página à mão sobre o tema."],
+    no: ["Marcar tudo com caneta amarela.", "Estudar na cama e estranhar o sono.", "Trocar de método toda semana.", "Dizer que não leva jeito antes da décima tentativa.", "Guardar cem vídeos para ver depois."],
+    one: ["Desenhe a matéria como se fosse um mapa do tesouro.", "Troque a releitura por perguntas de memória.", "Grave a explicação e escute no caminho.", "Comece revendo ontem, por três minutos.", "Use exemplos da sua vida, por mais bobos que sejam.", "Misture dois assuntos no mesmo dia e compare."],
+    two: ["Deixe o material aberto na página certa na noite anterior.", "Combine um prêmio para cada capítulo vencido.", "Estude menos nos dias ruins, mas estude.", "Avise em casa o seu horário e feche a porta.", "Conte acertos, e não só erros.", "Tenha um lugar que seja só para isso, nem que seja uma cadeira."],
+    day: ["entregue antes do prazo", "assista a uma palestra", "corrija um exercício antigo", "mande a pergunta ao professor", "ensine algo a alguém mais novo"],
+  },
+  {
+    cue: ["Você acha um lugar vago bem na porta.", "Um engano no pedido vem melhor que o original.", "Alguém lembra de você na hora de indicar um nome.", "O dia começa torto e termina em risada.", "Você encontra o que tinha dado por perdido."],
+    ask: ["Que azar seu virou história boa?", "Quem é o seu amuleto de carne e osso?", "Quando você sentiu que estava no lugar certo?", "O que você tem hoje que já pediu muito?", "Que elogio você ainda não acreditou?"],
+    what: ["O que você fez sem esperar nada começa a voltar.", "Uma mudança de última hora joga a seu favor.", "Você ri mais, e isso muda quem chega perto.", "Um talento de infância pede palco de novo.", "Alguém aposta em você antes de a sua confiança chegar.", "Dá vontade de vestir cor e sair sem motivo."],
+    yes: ["Vista a sua cor preferida numa segunda-feira.", "Entre na conversa em vez de só escutar.", "Compre flores para a sua mesa.", "Conte uma boa notícia sem pedir desculpa.", "Elogie um desconhecido com sinceridade."],
+    no: ["Procurar defeito no presente.", "Trocar a noite boa pelo medo do dia seguinte.", "Achar que alegria chama desgraça.", "Medir a sua sorte pela dos outros.", "Guardar a roupa bonita para uma ocasião que não chega."],
+    one: ["Numa fila, com quem puxa conversa.", "Num sábado sem plano nenhum.", "Numa resposta que você quase não mandou.", "Num curso, clube ou time de iniciantes.", "Numa segunda tentativa, feita com menos peso.", "Num favor pequeno, para alguém que tem memória boa."],
+    two: ["Chegue dez minutos antes. É nesse tempo que as coisas acontecem.", "Pergunte o nome das pessoas e use.", "Diga \"por que não?\" uma vez por semana.", "Comemore no meio do caminho, e não só na chegada.", "Troque o \"não mereço\" por um agradecimento simples.", "Deixe o seu trabalho à vista. Porta fechada não recebe visita."],
+    day: ["use aquela roupa guardada", "brinde a uma coisa pequena", "apresente dois amigos que vão se gostar", "cante mais alto que a vergonha", "ria primeiro"],
+  },
+];
+
+/** Por casa solar, para os meses: [o que acontece, faça, evite]. */
+export const MONTH_MORE: Array<{ what: string[]; yes: string[]; no: string[] }> = [
+  {
+    what: ["A roupa antiga aperta, e não é no corpo. Você cresceu.", "As pessoas te olham como se fosse a primeira vez.", "O seu nome puxa o assunto. Escolha bem o que vem depois dele.", "Voltam vontades que você tinha guardado para depois.", "É fácil decidir quando a pergunta é o que você quer.", "Um ciclo recomeça sem alarde, numa manhã comum.", "Você deixa de esperar a vez."],
+    yes: ["Tire uma foto sua de que você goste.", "Escolha uma palavra para o seu ano.", "Faça algo sem companhia e aproveite.", "Troque um \"desculpa\" por um \"com licença\".", "Renove um documento ou um perfil.", "Dê a si um presente sem culpa.", "Acorde uma hora antes, só hoje."],
+    no: ["Falar de você como piada.", "Correr atrás de quem anda para trás.", "Decidir com fome.", "Prometer ser outra pessoa até sexta.", "Esconder uma boa notícia.", "Usar sinceridade como pedra.", "Começar pelo mais difícil para se punir."],
+  },
+  {
+    what: ["O que é simples ganha charme: pão quente, lençol limpo, conta em dia.", "Você defende melhor o seu tempo, que também é moeda.", "Um bem antigo mostra que ainda serve.", "Fica claro quem te procura só quando precisa.", "O prazer pede qualidade, e não quantidade.", "Uma teimosia sua protege algo importante.", "Você constrói enquanto os outros anunciam."],
+    yes: ["Conserte em vez de trocar.", "Faça o mercado com lista e barriga cheia.", "Separe roupas para doar.", "Cuide de uma planta.", "Combine com alguém um mês sem supérfluos.", "Guarde um comprovante, um contrato, uma garantia.", "Peça de volta o que emprestou."],
+    no: ["Dizer que está caro o que você nem quer.", "Trocar amizade por favor.", "Comprar pela embalagem.", "Se agarrar ao que já não usa.", "Deixar a conta para o último dia.", "Teimar por orgulho em preço ruim.", "Confundir conforto com prisão."],
+  },
+  {
+    what: ["O telefone não para, e no meio disso vem um recado bom.", "Um trajeto curto traz um encontro comprido.", "As palavras têm gume: servem para cortar pão ou para ferir.", "Você aprende algo útil ouvindo a conversa ao lado.", "Dois planos se cruzam e viram um só.", "Um irmão, primo ou vizinho pede a sua ajuda, e você a dele.", "A curiosidade te salva do tédio."],
+    yes: ["Responda aquele e-mail em duas linhas.", "Leia dez páginas antes de dormir.", "Faça as pazes por áudio.", "Troque o caminho do trabalho por um dia.", "Marque um café de meia hora.", "Pergunte o nome do porteiro, do caixa, do motorista.", "Corrija um mal-entendido enquanto é pequeno."],
+    no: ["Prometer resposta e sumir.", "Ler pela metade e responder inteiro.", "Interromper quem demora a falar.", "Fazer print em vez de conversar.", "Entrar em dez grupos novos.", "Usar ironia com quem está triste.", "Contar o final da história dos outros."],
+  },
+  {
+    what: ["A alma pede chinelo.", "Uma porta fechada por fora abre outra por dentro.", "O passado manda lembrança, e nem sempre pede resposta.", "Cozinhar, arrumar e receber viram terapia.", "A sua base mostra onde precisa de reforço.", "Você se protege melhor quando para de se explicar.", "Sente-se falta de raiz, e ela está mais perto do que se pensa."],
+    yes: ["Troque os lençóis e durma cedo.", "Faça uma sopa, um bolo ou um café coado.", "Pergunte aos seus como eles estão de verdade.", "Pendure um quadro que espera no chão.", "Revisite uma rua onde você morou.", "Guarde uma tarde para não receber ninguém.", "Escreva o nome dos seus avós e o que sabe deles."],
+    no: ["Tratar quem é de casa pior que visita.", "Limpar tudo para não sentir.", "Decidir mudança em dia de tempestade.", "Fazer chantagem com carinho.", "Viver no antigamente.", "Aceitar hóspede sem data de saída.", "Chorar escondido por orgulho."],
+  },
+  {
+    what: ["O riso vem fácil e abre portas pesadas.", "A vontade de aplauso é legítima. Só escolha a plateia.", "Um hobby esquecido cobra a sua presença.", "O coração se exibe um pouco, e fica lindo assim.", "Aparece um convite com música.", "Você inventa moda, e alguém copia.", "Brincar vira assunto sério."],
+    yes: ["Vá ao cinema numa terça.", "Pinte, borde, toque, cozinhe: faça algo com as mãos.", "Jogue com uma criança e perca de propósito.", "Use a louça boa.", "Escreva um bilhete atrevido.", "Vá a uma festa com hora para voltar.", "Aprenda um passo de dança."],
+    no: ["Roubar a cena de quem estava brilhando.", "Beber para criar coragem.", "Gastar na noite o que falta na semana.", "Levar brincadeira para o lado pessoal.", "Cobrar aplauso.", "Fazer promessa de festa em segunda-feira.", "Tratar gente como passatempo."],
+  },
+  {
+    what: ["O detalhe que ninguém viu é justamente o que resolve.", "Um conserto pequeno evita um prejuízo grande.", "Você encontra ritmo, e o dia rende como há muito não rendia.", "Bichos, plantas e gavetas agradecem a sua atenção.", "O cansaço vira informação, e não culpa.", "Ajudar é bom. Virar muleta, não.", "Uma lista curta vale mais que uma cabeça cheia."],
+    yes: ["Apague quinhentas fotos repetidas.", "Leve marmita por três dias.", "Marque a revisão do carro, da bicicleta ou do óculos.", "Termine uma coisa antes de abrir outra.", "Peça ajuda com data e tarefa definidas.", "Durma com a cozinha limpa.", "Faça a pior tarefa primeiro."],
+    no: ["Refazer o que já estava bom.", "Dar conselho a quem não pediu.", "Viver de lista e esquecer da vida.", "Tomar remédio por indicação de vizinho.", "Pedir perfeição a quem está aprendendo.", "Trabalhar doente por medo.", "Contar cada erro do dia antes de dormir."],
+  },
+  {
+    what: ["O espelho deste mês tem o rosto de outra pessoa.", "Uma parceria mostra se é ponte ou peso.", "Negociar vira arte, e você está com boa mão.", "Alguém te diz uma verdade com cuidado.", "Você entende o lado de lá, e isso não te enfraquece.", "A justiça entra na conversa: quem dá, quem recebe.", "Um rival pode virar aliado."],
+    yes: ["Releia um contrato, inclusive o de aluguel.", "Convide alguém para resolver junto.", "Proponha um meio-termo por escrito.", "Troque a acusação por um pedido.", "Apresente-se a quem você admira.", "Divida a conta e a decisão.", "Escute a versão do outro lado."],
+    no: ["Dizer sim com cara de não.", "Usar terceiros para mandar recado.", "Procurar metade: nada te falta.", "Vencer a discussão e perder a pessoa.", "Assinar por amizade.", "Comparar quanto cada um fez.", "Deixar o outro escolher para poder reclamar."],
+  },
+  {
+    what: ["Uma camada cai, e a pele de baixo é mais sua.", "Você percebe o jogo antes de ele começar.", "O desejo e o medo pedem a mesma cadeira.", "Uma verdade incômoda faz faxina.", "Coisas enterradas brotam, e algumas dão flor.", "Você solta uma corda e descobre que o barco anda.", "O poder de dizer chega cresce."],
+    yes: ["Quite uma pendência emocional com uma conversa curta.", "Desfaça uma sociedade que só existe no papel.", "Troque uma obsessão por um projeto.", "Limpe a caixa de fotos do celular antigo.", "Escreva o que você não perdoa e por quê.", "Procure terapia, se vier pensando nisso.", "Feche um acordo parcelado e respire."],
+    no: ["Vasculhar o que vai te ferir.", "Fazer drama de despedida três vezes.", "Guardar munição para a próxima briga.", "Jogar com o silêncio.", "Apostar tudo por tédio.", "Desconfiar de quem só chegou agora.", "Reviver a cena procurando outro final."],
+  },
+  {
+    what: ["Uma aula, um culto ou uma conversa de bar muda o seu jeito de ver.", "O mapa do celular fica pequeno.", "Você perde a paciência com gente de ideia fechada.", "Uma notícia de longe alegra o dia.", "A fé, no que for, volta a dar sustento.", "O riso aparece no meio do sermão.", "Você entende por que passou pelo que passou."],
+    yes: ["Ouça um disco inteiro de outro país.", "Visite um templo, um mirante ou uma biblioteca.", "Troque ideia com alguém vinte anos mais velho ou mais novo.", "Atualize o passaporte, a vacina ou a mochila.", "Veja o sol nascer uma vez.", "Leia sobre um povo que você desconhece.", "Escreva uma carta para o seu eu de 2030."],
+    no: ["Abandonar o barco na parte chata.", "Achar que quem fica é covarde.", "Exagerar a história até perder a verdade.", "Comprar curso por entusiasmo de domingo.", "Pregar para convertido.", "Fugir da rotina e chamar de liberdade.", "Rir da crença alheia."],
+  },
+  {
+    what: ["O alto da montanha venta: leve casaco e companhia.", "Uma cobrança externa combina com uma vontade sua.", "Seu esforço de anos cabe em uma frase dita por alguém.", "Você descobre qual sucesso não te interessa.", "Mais gente depende da sua palavra.", "Um chefe, pai ou mãe pede escuta adulta.", "O tempo vira seu aliado."],
+    yes: ["Escreva a sua apresentação em duas linhas.", "Peça uma recomendação por escrito.", "Delegue algo e não olhe.", "Vista-se para o papel que você quer.", "Cumpra um prazo com folga.", "Visite o trabalho de alguém que te inspira.", "Diga o preço e fique em silêncio."],
+    no: ["Medir pessoas pelo cargo.", "Endurecer para parecer competente.", "Assumir cadeira que não é sua.", "Perder o aniversário de quem importa.", "Aceitar título no lugar de aumento.", "Tratar pausa como fraqueza.", "Subir pisando."],
+  },
+  {
+    what: ["Uma turma nova te chama pelo apelido.", "O futuro vira assunto de mesa.", "Alguém excêntrico tem a resposta.", "Você se cansa de grupo que só reclama.", "Uma causa te comove e pede as suas mãos.", "Reencontros mostram o quanto você mudou.", "A ideia maluca de ontem parece sensata."],
+    yes: ["Organize um encontro simples, cada um leva um prato.", "Ajude uma causa por uma tarde.", "Saia de um grupo que te irrita.", "Peça uma indicação de filme a cinco amigos.", "Apoie o projeto de alguém próximo.", "Teste uma tecnologia que você evitava.", "Agradeça a um amigo de longa data."],
+    no: ["Trocar gente por tela.", "Concordar para caber no grupo.", "Espalhar notícia sem conferir.", "Convidar por obrigação.", "Fazer panelinha.", "Prometer a todos e faltar a todos.", "Dar consulta de plantão."],
+  },
+  {
+    what: ["Os sonhos ficam nítidos, com cheiro e cor.", "O que falta dizer se resolve em silêncio.", "Uma lágrima fora de hora limpa a vista.", "Você sente a dor do mundo. Escolha um pedacinho dela.", "O acaso trabalha nos bastidores.", "Um retiro de um dia vale por uma semana.", "Aquilo que você procurava estava descansando."],
+    yes: ["Medite, reze ou apenas fique em silêncio.", "Tome um banho de ervas ou de mar.", "Desmarque uma coisa sem inventar motivo.", "Ouça chuva, mesmo gravada.", "Perdoe-se por escrito.", "Deixe o celular dormir na sala.", "Ajude alguém sem contar para ninguém."],
+    no: ["Salvar quem não quer ajuda.", "Beber ou comprar para anestesiar.", "Fugir para a cama ao primeiro problema.", "Tratar pressentimento como sentença.", "Se fazer de vítima.", "Dizer que tanto faz para evitar conflito.", "Planejar o ano inteiro numa noite ruim."],
+  },
+];
+
+/** Botões das perguntas: 10 jogos. Cada caixa recebe um, e a ordem muda de pessoa para pessoa. [botão, resposta da Luna] */
+export const SIGNAL: Array<Array<[string, string]>> = [
+  [["Já senti isso", "Então já começou a mexer. Repara no que vem junto."], ["Ainda não", "Sem pressa. Quando chegar, você vai lembrar desta tela."]],
+  [["Aconteceu ontem!", "Eu sabia! Minhas penas arrepiaram daqui."], ["Aqui, nada", "Deixa a janela aberta. Coruja sempre acha o caminho."]],
+  [["Opa, é comigo", "Anota a data de hoje. Você vai gostar de ter anotado."], ["Vou ficar de olho", "Boa! Dois olhos seus e dois meus."]],
+  [["Tá rolando", "Então não atropela. Deixa a história contar o resto."], ["Tá parado", "Rio parado também tem peixe. Espera mais um pouco."]],
+  [["Arrepiei", "Arrepio é o corpo assinando embaixo."], ["Nem sinal", "Melhor assim: você chega antes do movimento."]],
+  [["Como você sabia?", "Coruja não dorme no ponto."], ["Acho que não", "Achar já é meio caminho. Me conta daqui a um mês."]],
+  [["Vivi isso!", "E o que você fez? Pensa nisso antes de dormir."], ["Por enquanto, não", "Por enquanto é a minha parte favorita da frase."]],
+  [["Está acontecendo", "Então abre bem os olhos. Os meus já estão."], ["Não reparei", "Repara esta semana. Os detalhes adoram se esconder."]],
+  [["Reconheci na hora", "Memória boa! Guarda esse faro para o resto do ano."], ["Passou longe", "Longe hoje. O céu dá voltas, e eu também."]],
+  [["Sim, sem querer", "O que chega sem bater na porta costuma ser importante."], ["Por aqui, calmaria", "Aproveita para arrumar o ninho."]],
+];
+export const ANSWER: Array<Array<[string, string]>> = [
+  [["Já sei a resposta", "Escreve num papel e confere quando esse mês chegar."], ["Preciso pensar", "Leva a pergunta para o banho. Funciona."], ["Passo!", "Hmm... a pergunta que a gente pula costuma ser a boa."]],
+  [["Fácil essa", "Gostei da segurança! Agora conta para alguém."], ["Me dá um tempo", "Todo o tempo do mundo. Eu fico no galho."], ["Próxima!", "Ligeirinho, hein? Ela vai voltar."]],
+  [["Respondi em voz alta", "Dito em voz alta, vale o dobro."], ["Travei", "Travar também responde. Olha para onde doeu."], ["Prefiro não dizer", "Segredo guardado. Coruja não faz fofoca."]],
+  [["Tenho três respostas", "A terceira é a verdadeira. Quase sempre é."], ["Deu branco", "Branco é papel esperando. Escreve depois."], ["Muda de assunto", "Mudei! Mas anotei aqui na asa."]],
+  [["Sei e não gostei", "Coragem sua admitir. Já é mudança."], ["Vou dormir com ela", "Bons sonhos! Eles adoram responder."], ["Luna, para!", "Parei. Só mais um piscar de olhos."]],
+  [["Está na ponta da língua", "Solta! Palavra presa vira nó."], ["Depende do dia", "Então pergunta de novo no domingo."], ["Fica para depois", "Depois é um lugar cheio. Põe uma data."]],
+  [["Uau, respondi", "Viu? Você sabe mais do que mostra."], ["Metade eu sei", "A outra metade vem andando."], ["Isso é pessoal", "É mesmo, e é por isso que importa."]],
+  [["Sem dúvida nenhuma", "Então o que falta é só o primeiro passo."], ["Vou perguntar a alguém", "Escolhe quem gosta de você de verdade."], ["Hoje não", "Combinado. Amanhã eu pisco para você."]],
+  [["Respondi sorrindo", "Sorriso é resposta completa."], ["Mexeu comigo", "Deixa mexer. É assim que a poeira sai."], ["Pulei de propósito", "Eu vi! E achei graça."]],
+  [["Minha resposta mudou", "Que bom. Gente viva muda."], ["Quero ler de novo", "Lê devagar. Tem coisa entre as palavras."], ["Essa me pegou", "Pegou e não solta tão cedo. Adorei."]],
+];
