@@ -36,9 +36,11 @@ export default function LunaClient() {
     // Links antigos (#report=..., #criar) abrem na página dos mapas.
     if (/^#(report=|criar)/.test(window.location.hash)) { window.location.replace(`/mapa${window.location.search}${window.location.hash}`); return; }
     if (game.current) return;
-    // Link de teste do dono (#teste=...): guarda o passe e tira da barra de endereço.
+    // Link de teste do dono (#teste=...): guarda o passe e deixa no endereço, para o modo teste
+    // continuar em aba privada, favorito ou atalho do celular. No modo teste não há Pixel.
     const pass = /^#teste=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
-    if (pass) { setTestPass(pass); window.history.replaceState(null, "", "/"); }
+    if (pass) setTestPass(pass);
+    else if (testPass() && !window.location.hash) window.history.replaceState(null, "", `/?modo=teste#teste=${testPass()}`);
     setTest(Boolean(testPass()));
     rememberAttribution();
     const owned = () => { const report = game.current?.report(); if (report) confirmPendingPurchase(report.owned); };
@@ -134,7 +136,7 @@ export default function LunaClient() {
   return (
     <>
       {test ? (
-        <div className="tst"><b>Modo teste</b><button type="button" onClick={restartTest}>Recomeçar</button><button type="button" onClick={() => { setTestPass(""); window.location.reload(); }}>Sair</button></div>
+        <div className="tst"><b>Modo teste</b><button type="button" onClick={restartTest}>Recomeçar</button><button type="button" onClick={() => { setTestPass(""); window.location.replace("/"); }}>Sair</button></div>
       ) : null}
       <div dangerouslySetInnerHTML={HTML} suppressHydrationWarning />
       <div id="cookie-slot" />

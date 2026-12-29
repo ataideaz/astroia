@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     if (body.action === "check" || body.action === "lead" || body.action === "start") {
-      await limitRequest(request, `luna-${body.action}`, 40);
+      if (!test) await limitRequest(request, `luna-${body.action}`, 40);
       const email = normalizedEmail(body.email);
       if (!email) throw new Error("Confira o seu e-mail.");
       if (body.action === "check") {
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     } else if (body.action === "box") {
       await chooseBox(token, body.box);
     } else if (body.action === "duo") {
-      await limitRequest(request, "luna-duo", 30);
+      if (!test) await limitRequest(request, "luna-duo", 30);
       await saveDuo(token, body);
     } else if (body.action !== "report") throw new Error("Pedido inválido.");
 
