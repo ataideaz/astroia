@@ -5,6 +5,8 @@ export const LUNA_SCREENS = [
   "Abriu o site (tela do nome)", "E-mail", "Raspadinha", "Estourar os planetas", "Escolher a carta", "Data de nascimento",
   "Carta do signo", "As 10 caixas de 2027", "Raspou a caixa e leu", "Abriu a compra", "Clicou em pagar", "Pagou",
 ];
+/** Quando a Luna entrou no ar. Antes disso é a fase dos mapas astrais (arquivo no painel). */
+export const LUNA_SINCE = Date.parse("2026-12-29T20:00:00Z");
 export type LunaScreen = `luna_${number}`;
 export type SiteEventType = "visit" | "offer_view" | "offer_open" | "exit_view" | "map" | "checkout" | "pix" | LunaScreen;
 

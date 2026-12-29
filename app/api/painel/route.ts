@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { cleanAttribution, dayInBrazil, normalizeName, sourceOf, type Attribution } from "../../../lib/attribution";
-import { LUNA_SCREENS } from "../../../lib/site-events";
+import { LUNA_SINCE } from "../../../lib/site-events";
+import { lunaPanel } from "../../../lib/luna-panel";
 import { checkAdmin } from "../../../lib/admin-auth";
 import { readEnv } from "../../../lib/runtime-env";
 import { regionOf, ufFromLocation } from "../../../lib/br-geo";
@@ -17,14 +18,18 @@ export async function GET(request: Request) {
   if (denied) return denied;
 
   const url = new URL(request.url);
-  const days = Math.min(90, Math.max(1, Number(url.searchParams.get("dias")) || 30));
-  const fromDay = dayInBrazil(Date.now() - (days - 1) * 86400000);
-  const fromTime = Math.max(SALES_SINCE, Date.parse(`${fromDay}T03:00:00Z`));
+  const days = Math.min(365, Math.max(1, Number(url.searchParams.get("dias")) || 30));
+  // Fase da Luna (padrão). "?fase=antiga" é o arquivo dos mapas astrais, sempre completo.
+  if (url.searchParams.get("fase") !== "antiga") {
+    return Response.json(await lunaPanel(days), { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  }
+  const fromDay = dayInBrazil(SALES_SINCE - 30 * 86400000);
+  const fromTime = SALES_SINCE;
 
   const events = await env.DB.prepare(
     `SELECT day, type, source, campaign, ad, COUNT(*) AS total FROM site_events
-     WHERE day >= ? GROUP BY day, type, source, campaign, ad`,
-  ).bind(fromDay).all<Row>();
+     WHERE day >= ? AND created_at < ? GROUP BY day, type, source, campaign, ad`,
+  ).bind(fromDay, LUNA_SINCE).all<Row>();
   const sales = await env.DB.prepare(
     `SELECT po.id, po.offer_mode, po.amount_cents, po.approved_at,
             ro.attribution_json AS ro_attr, gr.attribution_json AS gr_attr
@@ -32,11 +37,13 @@ export async function GET(request: Request) {
      LEFT JOIN report_orders ro ON ro.order_id = po.id
      LEFT JOIN guest_reports gr ON gr.token_hash = ro.token_hash
      WHERE po.status = 'approved' AND po.approved_at >= ? AND po.excluded_at IS NULL AND gr.excluded_at IS NULL
+       AND po.offer_mode NOT LIKE '%luna%' AND po.offer_mode NOT LIKE '%duo%'
      ORDER BY po.approved_at DESC LIMIT 5000`,
   ).bind(fromTime).all<Sale>();
   const refunds = await env.DB.prepare(
     `SELECT COUNT(*) AS total, COALESCE(SUM(amount_cents), 0) AS cents FROM payment_orders
-     WHERE status IN ('refunded', 'charged_back') AND updated_at >= ? AND excluded_at IS NULL`,
+     WHERE status IN ('refunded', 'charged_back') AND updated_at >= ? AND excluded_at IS NULL
+       AND offer_mode NOT LIKE '%luna%' AND offer_mode NOT LIKE '%duo%'`,
   ).bind(fromTime).first<{ total: number; cents: number }>();
 
   type Bucket = { visits: number; offerViews: number; offerOpens: number; exitViews: number; maps: number; checkouts: number; pix: number; sales: number; revenue: number };
@@ -56,11 +63,7 @@ export async function GET(request: Request) {
   const totals = empty();
   const field = { visit: "visits", offer_view: "offerViews", offer_open: "offerOpens", exit_view: "exitViews", map: "maps", checkout: "checkouts", pix: "pix" } as const;
 
-  const luna = LUNA_SCREENS.map((label) => ({ label, total: 0 }));
-
   for (const row of events.results) {
-    const screen = /^luna_(\d+)$/.exec(row.type);
-    if (screen && luna[Number(screen[1])]) luna[Number(screen[1])].total += row.total;
     const name = field[row.type as keyof typeof field];
     if (!name) continue;
     for (const bucket of [
@@ -83,7 +86,7 @@ export async function GET(request: Request) {
   const testMaps = await env.DB.prepare(
     `SELECT gr.created_at AS at, gr.attribution_json AS attr,
             (SELECT COUNT(*) FROM report_orders ro WHERE ro.token_hash = gr.token_hash) AS checkouts
-     FROM guest_reports gr WHERE gr.excluded_at IS NOT NULL AND json_extract(gr.analysis_json, '$.test') IS NULL AND gr.created_at >= ?`,
+     FROM guest_reports gr WHERE gr.excluded_at IS NOT NULL AND COALESCE(json_extract(gr.analysis_json, '$.kind'), '') <> 'luna' AND gr.created_at >= ?`,
   ).bind(Math.max(fromTime, tracking?.since ?? Date.now())).all<{ at: number; attr: string | null; checkouts: number }>();
   for (const map of testMaps.results) {
     let attribution: Attribution | null = null;
@@ -111,7 +114,7 @@ export async function GET(request: Request) {
             (SELECT COUNT(*) FROM report_orders ro WHERE ro.token_hash = gr.token_hash) AS orders,
             (SELECT COUNT(*) FROM report_orders ro JOIN payment_orders po ON po.id = ro.order_id
               WHERE ro.token_hash = gr.token_hash AND po.status = 'approved' AND po.excluded_at IS NULL) AS paid
-     FROM guest_reports gr WHERE gr.created_at >= ? AND gr.excluded_at IS NULL LIMIT 5000`,
+     FROM guest_reports gr WHERE gr.created_at >= ? AND gr.excluded_at IS NULL AND COALESCE(json_extract(gr.analysis_json, '$.kind'), '') <> 'luna' LIMIT 5000`,
   ).bind(fromTime).all<{ req: string; at: number; geo: string | null; born: string | null; orders: number; paid: number }>();
   const byRegionNow = new Map<string, People>();
   const byStateNow = new Map<string, People>();
@@ -171,7 +174,6 @@ export async function GET(request: Request) {
     days,
     fromDay,
     totals: round(totals),
-    luna,
     refunds: { count: refunds?.total ?? 0, value: (refunds?.cents ?? 0) / 100 },
     byDay: [...byDay].map(([day, b]) => ({ day, ...round(b) })).sort((a, b) => b.day.localeCompare(a.day)),
     bySource: [...bySource].map(([source, b]) => ({ source, ...round(b) })).sort((a, b) => b.revenue - a.revenue || b.visits - a.visits),

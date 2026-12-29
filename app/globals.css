@@ -7813,3 +7813,32 @@ body.has-buy-bar { padding-bottom: 96px; }
 .hero-couple { max-width: 520px; margin: 0 auto 18px; }
 .hero-couple .cp-sample { margin: 0; text-align: left; }
 .hero-couple .cp-sample-more { display: none; }
+
+/* Painel na fase da Luna */
+.pn-phases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.pn-phases button { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); color: inherit; text-align: left; cursor: pointer; font: 14px var(--font-ui); }
+.pn-phases button.on { border-color: var(--gold-light); background: rgba(240,214,157,.14); }
+.pn-phases small { font-size: 12px; color: rgba(236,232,255,.65); }
+.pn-page .pn-note { margin: 0 0 12px; }
+.pn-table-wrap + .pn-table-wrap, .pn-table-wrap + .pn-note { margin-top: 12px; }
+.pn-main strong { font-size: 27px; }
+.pn-cards .pn-link { justify-self: start; padding: 4px 0; font-size: 13px; }
+.pn-funnel { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.pn-funnel li { display: grid; grid-template-columns: 190px minmax(0, 1fr) 56px 210px; gap: 12px; align-items: center; font-size: 14px; }
+.pn-funnel i { height: 14px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
+.pn-funnel i b { display: block; height: 100%; min-width: 2px; border-radius: 4px; background: #e2bd6b; }
+.pn-funnel strong { text-align: right; font-size: 17px; }
+.pn-funnel small { color: rgba(236,232,255,.65); font-size: 12px; }
+.pn-funnel .worst small { color: #ffb0a0; font-weight: 700; }
+.pn-bar { height: 6px; margin-top: 6px; border-radius: 3px; background: #e2bd6b; }
+.pn-table.pn-fit { min-width: 0; }
+.pn-fit td:first-child { white-space: normal; width: 55%; }
+.pn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+@media (max-width: 720px) {
+  .pn-two { grid-template-columns: minmax(0, 1fr); }
+  .pn-funnel li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .pn-funnel i { grid-column: 1 / -1; grid-row: 2; }
+  .pn-funnel small { grid-column: 1 / -1; }
+  .pn-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pn-main strong { font-size: 22px; }
+}

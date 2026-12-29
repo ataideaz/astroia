@@ -27,6 +27,7 @@ const BOXES: Array<[string, number, string]> = [
   ["Sorte", 4, "é quando a vida fica mais leve para você"],
 ];
 export const BOX_COUNT = BOXES.length;
+export const BOX_NAMES = BOXES.map((box) => box[0]);
 
 const esc = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const DAY = 86400000;
