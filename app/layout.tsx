@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { EB_Garamond, Manrope } from "next/font/google";
-import "./globals.css";
 
 const manrope = Manrope({
   variable: "--font-manrope",

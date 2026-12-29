@@ -1,5 +1,5 @@
-async function database() { return (await import("cloudflare:workers")).env.DB; }
-async function digest(value: string) {
+export async function database() { return (await import("cloudflare:workers")).env.DB; }
+export async function digest(value: string) {
  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -103,7 +103,10 @@ type OrderRow = { order_id: string; items: string; checkout_url: string | null; 
 
 const OPEN_STATUSES = new Set(["creating", "pending", "in_process", "in_mediation", "authorized"]);
 
-async function reportRow(token: unknown) {
+/** Pedido ainda sem resposta final do pagamento. */
+export const isOpenStatus = (status: string | null) => status === null || OPEN_STATUSES.has(status);
+
+export async function reportRow(token: unknown) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Link privado inválido.");
   const tokenHash = await digest(token);
   const db = await database();
@@ -125,6 +128,7 @@ async function reportRow(token: unknown) {
 export async function getGuestReport(token: unknown) {
   const { row, orders } = await reportRow(token);
   const full = JSON.parse(row.analysis_json) as AnalysisResult;
+  if ((full as { kind?: string }).kind === "luna") throw new Error("Este link é do Seu 2027 com a Luna. Abra na página inicial.");
   const requestedPremium = JSON.parse(row.request_json).reportTier === "premium";
   const owned = new Set<ProductId>();
   for (const order of orders) if (order.status === "approved") parseItems(order.items).forEach((item) => owned.add(item));

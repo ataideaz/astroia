@@ -1,5 +1,6 @@
 "use client";
 
+import "../globals.css";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 
@@ -55,15 +56,15 @@ export default function PrivacyPage() {
   return (
     <main className="legal-page">
       <header className="legal-header shell">
-        <Link className="brand" href="/" aria-label="Voltar ao AstroIA">
+        <a className="brand" href="/" aria-label="Voltar ao AstroIA">
           <span className="brand-mark" aria-hidden="true">✦</span>
           <span>AstroIA</span>
-        </Link>
-        <Link className="legal-back" href="/">Voltar ao site</Link>
+        </a>
+        <a className="legal-back" href="/">Voltar ao site</a>
       </header>
 
       <section className="legal-hero shell">
-        <span className="section-kicker">Última atualização: 22/10/2026</span>
+        <span className="section-kicker">Última atualização: 29/12/2026</span>
         <h1>Política de Privacidade</h1>
         <p>
           Entenda, em linguagem simples, quais dados o AstroIA utiliza, para
@@ -87,7 +88,8 @@ export default function PrivacyPage() {
           <section>
             <h2>2. Quais dados utilizamos</h2>
             <ul>
-              <li>Nome, data, horário e cidade de nascimento.</li>
+              <li>Nome e data de nascimento e, no mapa astral, também o horário e a cidade.</li>
+              <li>No &quot;Nós dois&quot;, a data de nascimento da outra pessoa e, se você quiser, o nome dela.</li>
               <li>
                 Indicação de para quem o mapa será gerado: titular, parceiro,
                 filho, familiar ou outra pessoa.

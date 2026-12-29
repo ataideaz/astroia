@@ -1,7 +1,7 @@
 "use client";
 
+import "../globals.css";
 import { FormEvent, useState } from "react";
-import Link from "next/link";
 
 export default function UnsubscribePage() {
   const [email, setEmail] = useState("");
@@ -39,11 +39,11 @@ export default function UnsubscribePage() {
   return (
     <main className="legal-page">
       <header className="legal-header shell">
-        <Link className="brand" href="/" aria-label="Voltar ao AstroIA">
+        <a className="brand" href="/" aria-label="Voltar ao AstroIA">
           <span className="brand-mark" aria-hidden="true">✦</span>
           <span>AstroIA</span>
-        </Link>
-        <Link className="legal-back" href="/">Voltar ao site</Link>
+        </a>
+        <a className="legal-back" href="/">Voltar ao site</a>
       </header>
 
       <section className="legal-hero shell">

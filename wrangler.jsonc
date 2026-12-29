@@ -28,6 +28,9 @@
     "ASAAS_AMOUNT_CENTS": "1990",
     "COMPAT_AMOUNT_CENTS": "1490",
     "NAME_AMOUNT_CENTS": "990",
+    // Luna (página inicial): 2027 completo e o extra "Nós dois".
+    "LUNA_AMOUNT_CENTS": "990",
+    "DUO_AMOUNT_CENTS": "990",
     // Oferta v2 (25/10/2026): 12 meses + Numerologia do Nome de bônus.
     "OFFER_V2": "1"
   },

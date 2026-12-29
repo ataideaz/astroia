@@ -1,3 +1,4 @@
+import "../globals.css";
 import Link from "next/link";
 import { productPrice } from "../../lib/products";
 
@@ -13,19 +14,21 @@ export default function TermsPage() {
   const map = price(productPrice("map"));
   const compat = price(productPrice("compat"));
   const name = price(productPrice("name"));
+  const luna = price(productPrice("luna"));
+  const duo = price(productPrice("duo"));
 
   return (
     <main className="legal-page">
       <header className="legal-header shell">
-        <Link className="brand" href="/" aria-label="Voltar ao AstroIA">
+        <a className="brand" href="/" aria-label="Voltar ao AstroIA">
           <span className="brand-mark" aria-hidden="true">✦</span>
           <span>AstroIA</span>
-        </Link>
-        <Link className="legal-back" href="/">Voltar ao site</Link>
+        </a>
+        <a className="legal-back" href="/">Voltar ao site</a>
       </header>
 
       <section className="legal-hero shell">
-        <span className="section-kicker">Última atualização: 22/10/2026</span>
+        <span className="section-kicker">Última atualização: 29/12/2026</span>
         <h1>Termos de Uso</h1>
         <p>
           As regras do AstroIA em linguagem simples: o que você recebe, como
@@ -45,6 +48,12 @@ export default function TermsPage() {
               artificial e revisados por nós.
             </p>
             <p>
+              No <strong>Seu 2027 com a Luna</strong>, a leitura usa a sua data
+              de nascimento (o signo do Sol) e a posição do Sol, da Lua, de
+              Mercúrio, de Vênus e de Júpiter em 2027. As palavras são
+              escolhidas por você, e a carta é sorteada.
+            </p>
+            <p>
               O conteúdo <strong>não prevê o futuro</strong> e <strong>não
               substitui</strong> orientação médica, psicológica, jurídica ou
               financeira. Use as leituras como reflexão, nunca como única base
@@ -55,8 +64,11 @@ export default function TermsPage() {
           <section>
             <h2>2. O que é grátis e o que é pago</h2>
             <ul>
-              <li><strong>Prévia do mapa:</strong> grátis, sem cadastro.</li>
-              <li><strong>Mapa completo:</strong> {map}, pagamento único.</li>
+              <li><strong>Começo com a Luna:</strong> grátis (sua carta do signo e uma das 6 caixas de 2027).</li>
+              <li><strong>Seu 2027 completo:</strong> {luna}, pagamento único.</li>
+              <li><strong>Nós dois:</strong> + {duo}, junto com o 2027 completo ou depois dele. Permite trocar a outra pessoa até 3 vezes.</li>
+              <li><strong>Prévia do mapa astral:</strong> grátis, sem cadastro.</li>
+              <li><strong>Mapa astral completo:</strong> {map}, pagamento único.</li>
               <li><strong>Compatibilidade do casal:</strong> + {compat}, junto com o mapa completo ou depois dele.</li>
               <li><strong>Numerologia do Nome:</strong> {name}, pagamento único.</li>
             </ul>
@@ -71,7 +83,7 @@ export default function TermsPage() {
             <p>
               O pagamento é feito pelo Mercado Pago, por Pix ou cartão. O
               conteúdo é liberado automaticamente assim que o Mercado Pago
-              confirma o pagamento, no mesmo link privado do seu mapa.
+              confirma o pagamento, no mesmo link privado do seu mapa ou do seu 2027.
             </p>
             <p>
               Guarde esse link: é ele que dá acesso ao seu mapa, em qualquer
@@ -164,9 +176,9 @@ export default function TermsPage() {
             Escreva para <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Para
             reembolso, informe o e-mail da compra e o nome do mapa.
           </p>
-          <Link className="primary-button" href="/#criar">
-            Voltar ao meu mapa
-          </Link>
+          <a className="primary-button" href="/#criar">
+            Voltar ao site
+          </a>
         </aside>
       </div>
     </main>

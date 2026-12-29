@@ -40,7 +40,7 @@ function downloadCsv(name: string, rows: Array<Array<string | number>>) {
   link.href = URL.createObjectURL(blob); link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
-const LABEL: Record<string, string> = { map: "Mapa completo", compat: "Compatibilidade", name: "Numerologia do Nome" };
+const LABEL: Record<string, string> = { map: "Mapa completo", compat: "Compatibilidade", name: "Numerologia do Nome", luna: "Seu 2027 (Luna)", duo: "Nós dois (Luna)" };
 const money = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—");
 const items = (mode: string) => mode.split("+").map((i) => LABEL[i] || i).join(" + ");

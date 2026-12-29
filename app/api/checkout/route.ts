@@ -1,7 +1,7 @@
 import { attachOrder, findOpenOrder, getGuestReport, limitRequest } from "../../../lib/guest-reports";
 import { normalizedEmail } from "../../../lib/site-auth";
 import { createAsaasCheckout, paymentsEnabled } from "../../../lib/asaas";
-import { cleanItems, offerV2, orderTotal } from "../../../lib/products";
+import { cleanItems, offerV2, orderTotal, type ProductId } from "../../../lib/products";
 import { readEnv } from "../../../lib/runtime-env";
 import { cleanAdSignals, cleanAttribution } from "../../../lib/attribution";
 import { recordSiteEvent } from "../../../lib/site-events";
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
     // O que ainda falta comprar neste mapa (nunca cobra duas vezes a mesma coisa).
     const wanted = cleanItems(body.items ?? ["map"]);
-    let items = wanted.filter((item) => !report.products[item]);
+    let items = wanted.filter((item): item is "map" | "compat" | "name" => item !== "luna" && item !== "duo").filter((item) => !report.products[item]) as ProductId[];
     // Oferta v2: o mapa completo leva a Numerologia do Nome de bônus (adultos).
     if (offerV2() && items.includes("map") && !report.products.name && !report.analysis.person.isMinor) {
       items = cleanItems([...items, "name"]);

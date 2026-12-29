@@ -2,7 +2,7 @@
 // Se um preço mudar aqui (ou na variável de ambiente), muda no site inteiro.
 import { asaasAmountCents } from "./asaas";
 
-export type ProductId = "map" | "compat" | "name";
+export type ProductId = "map" | "compat" | "name" | "luna" | "duo";
 
 export const PRODUCTS: Record<ProductId, { title: string; description: string }> = {
   map: {
@@ -17,12 +17,22 @@ export const PRODUCTS: Record<ProductId, { title: string; description: string }>
     title: "AstroIA · Numerologia do Nome",
     description: "Numerologia completa do nome. Pagamento único, sem assinatura.",
   },
+  luna: {
+    title: "AstroIA · Seu 2027 com a Luna",
+    description: "2027 completo, mês a mês. Pagamento único, sem assinatura.",
+  },
+  duo: {
+    title: "AstroIA · Nós dois em 2027",
+    description: "Como você combina com quem ama. Pagamento único, sem assinatura.",
+  },
 };
 
 export function productPrice(id: ProductId) {
   if (id === "map") return asaasAmountCents();
   const value = Number(
-    id === "name" ? process.env.NAME_AMOUNT_CENTS || 990 : process.env.COMPAT_AMOUNT_CENTS || 1490,
+    id === "luna" ? process.env.LUNA_AMOUNT_CENTS || 990
+      : id === "duo" ? process.env.DUO_AMOUNT_CENTS || 990
+      : id === "name" ? process.env.NAME_AMOUNT_CENTS || 990 : process.env.COMPAT_AMOUNT_CENTS || 1490,
   );
   if (!Number.isSafeInteger(value) || value < 100 || value > 9990) {
     throw new Error("Valor do produto não configurado.");
@@ -58,7 +68,7 @@ export function orderTotal(items: ProductId[], bonus = offerV2(), exit = false) 
 /** Lista limpa, sem repetição e sempre na mesma ordem. */
 export function cleanItems(value: unknown): ProductId[] {
   const list = Array.isArray(value) ? value : [];
-  return (["map", "compat", "name"] as ProductId[]).filter((id) => list.includes(id));
+  return (["map", "compat", "name", "luna", "duo"] as ProductId[]).filter((id) => list.includes(id));
 }
 
 export function parseItems(json: string | null | undefined): ProductId[] {
