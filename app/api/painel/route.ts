@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { cleanAttribution, dayInBrazil, normalizeName, sourceOf, type Attribution } from "../../../lib/attribution";
+import { LUNA_SCREENS } from "../../../lib/site-events";
 import { checkAdmin } from "../../../lib/admin-auth";
 import { readEnv } from "../../../lib/runtime-env";
 import { regionOf, ufFromLocation } from "../../../lib/br-geo";
@@ -55,7 +56,11 @@ export async function GET(request: Request) {
   const totals = empty();
   const field = { visit: "visits", offer_view: "offerViews", offer_open: "offerOpens", exit_view: "exitViews", map: "maps", checkout: "checkouts", pix: "pix" } as const;
 
+  const luna = LUNA_SCREENS.map((label) => ({ label, total: 0 }));
+
   for (const row of events.results) {
+    const screen = /^luna_(\d+)$/.exec(row.type);
+    if (screen && luna[Number(screen[1])]) luna[Number(screen[1])].total += row.total;
     const name = field[row.type as keyof typeof field];
     if (!name) continue;
     for (const bucket of [
@@ -78,7 +83,7 @@ export async function GET(request: Request) {
   const testMaps = await env.DB.prepare(
     `SELECT gr.created_at AS at, gr.attribution_json AS attr,
             (SELECT COUNT(*) FROM report_orders ro WHERE ro.token_hash = gr.token_hash) AS checkouts
-     FROM guest_reports gr WHERE gr.excluded_at IS NOT NULL AND gr.created_at >= ?`,
+     FROM guest_reports gr WHERE gr.excluded_at IS NOT NULL AND json_extract(gr.analysis_json, '$.test') IS NULL AND gr.created_at >= ?`,
   ).bind(Math.max(fromTime, tracking?.since ?? Date.now())).all<{ at: number; attr: string | null; checkouts: number }>();
   for (const map of testMaps.results) {
     let attribution: Attribution | null = null;
@@ -166,6 +171,7 @@ export async function GET(request: Request) {
     days,
     fromDay,
     totals: round(totals),
+    luna,
     refunds: { count: refunds?.total ?? 0, value: (refunds?.cents ?? 0) / 100 },
     byDay: [...byDay].map(([day, b]) => ({ day, ...round(b) })).sort((a, b) => b.day.localeCompare(a.day)),
     bySource: [...bySource].map(([source, b]) => ({ source, ...round(b) })).sort((a, b) => b.revenue - a.revenue || b.visits - a.visits),

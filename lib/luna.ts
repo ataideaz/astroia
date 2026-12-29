@@ -4,7 +4,7 @@ import { BOX_ASK, BOX_CUE, BOX_SIGN, BOX_THEME, WORD_LINE } from "./luna-boxes";
 
 export type LunaPerson = { name: string; birthDate: string; picks: number[]; card: number };
 export type LunaDuo = { name: string; birthDate: string; saves: number; mate: "o" | "a" };
-export type LunaRecord = LunaPerson & { kind: "luna"; box: number | null; duo: LunaDuo | null };
+export type LunaRecord = LunaPerson & { kind: "luna"; box: number | null; duo: LunaDuo | null; /** Só em mapa feito com o passe de teste do dono. */ test?: { luna: boolean; duo: boolean } };
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 /** As 6 caixas: nome, casa solar e a frase que aparece ao raspar. */

@@ -2,15 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DirectPayment, type PixInfo } from "../direct-payment";
-import { adSignals, confirmPendingPurchase, currentAttribution, metaEvent, openCookiePreferences, rememberAttribution, rememberPendingPurchase, setTrackingReport, trackFunnel } from "../../lib/ad-tracking";
+import { adSignals, confirmPendingPurchase, currentAttribution, metaEvent, openCookiePreferences, rememberAttribution, rememberPendingPurchase, setTestPass, setTrackingReport, testPass, trackFunnel, trackScreen } from "../../lib/ad-tracking";
 import { startLuna } from "./game.js";
 import { MARKUP } from "./markup";
 import "./luna.css";
 
 type Item = "luna" | "duo";
 type Report = { email: string; owned: Record<Item, boolean>; prices: Record<Item, number> };
-type Game = { token: () => string; report: () => Report; check: (refresh: boolean) => Promise<boolean> };
+type Game = { token: () => string; report: () => Report; check: (refresh: boolean) => Promise<boolean>; free: (items: Item[]) => Promise<unknown> };
 type Order = { orderId: string; items: Item[]; email: string; amount: number; publicKey: string; pix: PixInfo | null; card: boolean };
+
+// Sempre o mesmo objeto: com um novo a cada render, o React reescreve o HTML e apaga a tela do jogo.
+const HTML = { __html: MARKUP };
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const EMAIL_KEY = "astroia-email";
@@ -25,6 +28,7 @@ export default function LunaClient() {
   const [order, setOrder] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [test, setTest] = useState(false);
   // Continua conferindo o pagamento mesmo com a janela fechada (até 40 minutos).
   const [waitingSince, setWaitingSince] = useState(0);
 
@@ -32,9 +36,14 @@ export default function LunaClient() {
     // Links antigos (#report=..., #criar) abrem na página dos mapas.
     if (/^#(report=|criar)/.test(window.location.hash)) { window.location.replace(`/mapa${window.location.search}${window.location.hash}`); return; }
     if (game.current) return;
+    // Link de teste do dono (#teste=...): guarda o passe e tira da barra de endereço.
+    const pass = /^#teste=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
+    if (pass) { setTestPass(pass); window.history.replaceState(null, "", "/"); }
+    setTest(Boolean(testPass()));
     rememberAttribution();
     const owned = () => { const report = game.current?.report(); if (report) confirmPendingPurchase(report.owned); };
     game.current = startLuna({
+      pass: testPass(),
       email: () => stored(EMAIL_KEY),
       setEmail: (value: string) => { try { window.localStorage.setItem(EMAIL_KEY, value); } catch { /* sem armazenamento */ } },
       hasOldMaps: () => stored("astroia-device-maps-v1").length > 4,
@@ -42,12 +51,13 @@ export default function LunaClient() {
       started: (token: string) => { setTrackingReport(token); metaEvent("Lead", { content_name: "luna-2027" }); },
       opened: (token: string) => { setTrackingReport(token); window.setTimeout(owned, 0); },
       reset: () => { setTrackingReport(""); setOrder(null); setWaitingSince(0); },
-      seen: () => trackFunnel("offer_view"),
+      screen: trackScreen,
+      seen: () => { trackScreen(8); trackFunnel("offer_view"); },
       buy: (items: Item[]) => {
         const report = game.current?.report();
         if (!report) return;
         setWant(items); setDuo(items.includes("duo")); setEmail(report.email); setError("");
-        trackFunnel("offer_open");
+        trackScreen(9); trackFunnel("offer_open");
         metaEvent("AddToCart", { currency: "BRL", value: items.reduce((sum, id) => sum + report.prices[id], 0) / 100, content_ids: items, content_type: "product" });
       },
     }) as Game;
@@ -61,6 +71,7 @@ export default function LunaClient() {
   async function check(refresh: boolean) {
     const opened = await game.current?.check(refresh).catch(() => false);
     if (!opened) return;
+    trackScreen(11);
     setWant(null); setOrder(null); setWaitingSince(0);
     const report = game.current?.report();
     if (report) confirmPendingPurchase(report.owned);
@@ -78,6 +89,20 @@ export default function LunaClient() {
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", back); };
   }, [waitingSince]);
 
+  /** Modo teste: abre sem pagar. O servidor só aceita com o passe e em mapa de teste. */
+  async function openFree() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      await game.current?.free(items);
+      window.location.reload();
+    } catch (problem) { setError(problem instanceof Error ? problem.message : "Não deu certo agora."); setBusy(false); }
+  }
+  function restartTest() {
+    ["astroia-luna-teste", "astroia-luna-teste-own"].forEach((key) => { try { window.localStorage.removeItem(key); } catch { /* ignora */ } });
+    window.location.reload();
+  }
+
   const report = game.current?.report();
   const items: Item[] = !want ? [] : want.includes("luna") && duo ? ["luna", "duo"] : want;
   const total = report ? items.reduce((sum, id) => sum + report.prices[id], 0) : 0;
@@ -86,6 +111,7 @@ export default function LunaClient() {
     if (busy) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setError("Confira o seu e-mail."); return; }
     setBusy(true); setError("");
+    trackScreen(10);
     try {
       const response = await fetch("/api/luna/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -107,7 +133,10 @@ export default function LunaClient() {
 
   return (
     <>
-      <div dangerouslySetInnerHTML={{ __html: MARKUP }} suppressHydrationWarning />
+      {test ? (
+        <div className="tst"><b>Modo teste</b><button type="button" onClick={restartTest}>Recomeçar</button><button type="button" onClick={() => { setTestPass(""); window.location.reload(); }}>Sair</button></div>
+      ) : null}
+      <div dangerouslySetInnerHTML={HTML} suppressHydrationWarning />
       <div id="cookie-slot" />
       <footer className="foot">
         <a href="/termos">Termos e garantia</a><a href="/privacidade">Privacidade</a>
@@ -133,6 +162,7 @@ export default function LunaClient() {
               <input type="email" inputMode="email" autoComplete="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} />
             </label>
             {error ? <p className="bad" role="alert">{error}</p> : null}
+            {test ? <button className="go" type="button" disabled={busy} onClick={openFree}>Abrir sem pagar (teste)</button> : null}
             <button className="go" type="button" disabled={busy} onClick={() => pay("pix")}>{busy ? "Preparando..." : `Pagar ${brl(total)} com Pix`}</button>
             <button className="txt" type="button" disabled={busy} onClick={() => pay("card")}>Prefiro cartão</button>
             <p className="note">Pagamento único pelo Mercado Pago, sem assinatura. Garantia de 7 dias.</p>

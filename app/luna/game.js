@@ -10,12 +10,12 @@ const CAD='M26 46h48v40H26zM36 46V30q14-24 28 0v16M50 62v10';
 const BOX=[['Amor','#ff8fb8','M50 86Q8 56 14 32Q24 8 50 30Q76 8 86 32Q92 56 50 86z'],['Dinheiro','#7be495','M50 10a40 40 0 1 1-.1 0M62 34q-24-12-24 4t24 12t-24 16M50 24v52'],['Carreira','#ffd84d','M14 36h72v48H14zM36 36V22h28v14M14 56h72M50 50v12'],['Projetos','#ffab6b','M50 8q24 20 20 48H30Q26 28 50 8zM30 46L16 68l16-4M70 46l14 22-16-4M42 72l8 18 8-18M50 32h.1'],['Família','#cfa8ff','M12 48L50 14l38 34M22 42v44h56V42M50 76q-16-10-14-18q4-8 14 0q10-8 14 0q2 8-14 18z'],['Virada','#7fd8ff','M58 6L22 56h24L40 94L78 42H54z']];
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 // ---- estado
-const BLANK={step:0,picks:[],card:null,name:'',email:'',ok:false,d:'',mo:null,y:'',open:[],tab:0,mes:null,pn:'',pd:'',pm:'',py:'',mate:'',mute:false,token:'',key:''},KEY='astroia-luna';
+const BLANK={step:0,picks:[],card:null,name:'',email:'',ok:false,d:'',mo:null,y:'',open:[],tab:0,mes:null,pn:'',pd:'',pm:'',py:'',mate:'',mute:false,token:'',key:''},KEY=B.pass?'astroia-luna-teste':'astroia-luna';
 // o 2027 feito neste aparelho: abrir o link de outra pessoa não apaga o seu
 const own=v=>{try{if(v)localStorage.setItem(KEY+'-own',v);return localStorage.getItem(KEY+'-own')||''}catch{return''}};
 let S={...BLANK},R=null,resume;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const api=async(action,data={})=>{let r,j;try{r=await fetch('/api/luna',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:S.token||undefined,...data})});j=await r.json()}catch{throw Object.assign(new Error('A internet falhou. Tente de novo.'),{net:1})}
+const api=async(action,data={})=>{let r,j;try{r=await fetch('/api/luna',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:S.token||undefined,pass:B.pass||undefined,...data})});j=await r.json()}catch{throw Object.assign(new Error('A internet falhou. Tente de novo.'),{net:1})}
  if(!r.ok)throw Object.assign(new Error(j.error||'Não deu certo agora. Tente de novo.'),{used:j.used,gone:/não encontrado|inválido|é de um mapa/.test(j.error||'')});if(j.token)S.token=j.token;if(j.report)R=j.report;save();return j};
 
 // ---- som
@@ -169,7 +169,7 @@ const V=[
   (paid()?[boxes,months,self,pair][S.tab]:boxes)();offer();links();talk();paid()?mood(['rainha','sabida','carinho','love'][S.tab],S.tab==3&&R.owned.duo?(S.mate||R.duo?.mate):''):mood(R.box==null?'uau':S.open.includes(R.box)?'sorriso':'curiosa')};
  put();const A=$('#again'),mine=own();A.hidden=mine===S.token;A.textContent=mine?'Voltar ao meu 2027':'Não é você? Faça o seu 2027';A.onclick=()=>{S={...BLANK,mute:S.mute,token:mine};R=null;B.reset();save();mine?resume():go(0)}}
 ];
-const draw=()=>{$('#dots').innerHTML=V.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('');$('#dots').ariaLabel=`Tela ${S.step+1} de 8`;mood(MOOD[S.step]||'uau');V[S.step]()};
+const draw=()=>{$('#dots').innerHTML=V.map((_,i)=>`<i class="${i<=S.step?'on':''}"></i>`).join('');$('#dots').ariaLabel=`Tela ${S.step+1} de 8`;mood(MOOD[S.step]||'uau');V[S.step]();B.screen(S.step)};
 $('#st').innerHTML=[...Array(46)].map((_,i)=>`<circle cx="${(i*149)%900-250}" cy="${(i*83)%430}" r="${i%5?1.1:2.2}" opacity="${.35+i%4*.18}"/>`).join('');
 const brl=c=>'R$\u00a0'+(c/100).toFixed(2).replace('.',',');
 const three=()=>{const s=document.createElement('script');s.src='/luna/three.min.js';s.onload=()=>{try{start3()}catch(e){console.error(e);G=null;document.body.classList.remove('g3')}};document.head.append(s)};
@@ -193,6 +193,7 @@ const three=()=>{const s=document.createElement('script');s.src='/luna/three.min
 return{
  token:()=>S.token,report:()=>R,
  /** Confere o pagamento; quando algo abre, comemora e mostra. */
+ free:items=>api('free',{items}),
  check:async refresh=>{const had=R?{...R.owned}:{};await api('report',{refresh});if(!R.owned.luna===!had.luna&&!R.owned.duo===!had.duo)return false;
   if(R.owned.luna&&!had.luna){S.tab=0;S.open=S.open.filter(i=>i===R.box)}else if(R.owned.duo&&!had.duo)S.tab=3;
   S.step=7;save();draw();scrollTo(0,0);burst(innerWidth/2,innerHeight/2,150,15);win();act('hop');buzz([30,40,80]);return true}};

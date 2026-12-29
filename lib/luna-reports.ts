@@ -28,7 +28,7 @@ export async function emailUsed(email: string) {
   return Boolean(await (await database()).prepare(`${SAME_EMAIL} LIMIT 1`).bind(emailKey(email), email).first());
 }
 
-export async function createLuna(input: { key?: unknown; name?: unknown; email: string; marketingConsent?: unknown; birthDate?: unknown; picks?: unknown; card?: unknown }, attribution: Attribution | null, geo: string | null) {
+export async function createLuna(input: { key?: unknown; name?: unknown; email: string; marketingConsent?: unknown; birthDate?: unknown; picks?: unknown; card?: unknown }, attribution: Attribution | null, geo: string | null, test = false) {
   const name = cleanName(input.name);
   if (!name) throw new Error("Me conta o seu nome.");
   const birthDate = adultBirthDate(input.birthDate);
@@ -36,7 +36,7 @@ export async function createLuna(input: { key?: unknown; name?: unknown; email: 
   if (picks.length !== 3 || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= WORDS.length)) throw new Error("Escolha 3 planetas antes.");
   const card = Number(input.card);
   if (!Number.isInteger(card) || card < 0 || card > 6) throw new Error("Escolha uma carta antes.");
-  const record: LunaRecord = { kind: "luna", name, birthDate, picks, card, box: null, duo: null };
+  const record: LunaRecord = { kind: "luna", name, birthDate, picks, card, box: null, duo: null, ...(test ? { test: { luna: false, duo: false } } : {}) };
   // Mesmos nomes de campo do mapa: o painel lê nome, e-mail, aceite e idade daqui.
   const request = { kind: "luna", name, email: input.email, emailKey: emailKey(input.email), personKey: personKey(name, birthDate), marketingConsent: input.marketingConsent === true, recipientType: "self", birthDate, reportTier: "free" };
   // A chave vem do aparelho: se a internet cair no meio, tentar de novo devolve o mesmo 2027.
@@ -44,6 +44,12 @@ export async function createLuna(input: { key?: unknown; name?: unknown; email: 
     : Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
   const db = await database(), tokenHash = await digest(token);
   if (await db.prepare("SELECT 1 FROM guest_reports WHERE token_hash = ?").bind(tokenHash).first()) return { token, created: false };
+  if (test) {
+    // Mapa de teste: não conta no painel nem na regra de um por pessoa.
+    await db.prepare("INSERT INTO guest_reports (token_hash, request_json, analysis_json, created_at, excluded_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(tokenHash, JSON.stringify({ ...request, marketingConsent: false }), JSON.stringify(record), Date.now(), Date.now()).run();
+    return { token, created: true };
+  }
   const result = await db.prepare(`INSERT INTO guest_reports (token_hash, request_json, analysis_json, attribution_json, geo, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (${SAME_EMAIL}) AND NOT EXISTS (${SAME_PERSON})`)
     .bind(tokenHash, JSON.stringify(request), JSON.stringify(record), Object.values(attribution ?? {}).some((v) => v !== undefined) ? JSON.stringify(attribution) : null, geo, Date.now(), emailKey(input.email), input.email, personKey(name, birthDate), birthDate, name.toLowerCase()).run();
   if (!result.meta?.changes) throw new Error((await emailUsed(input.email)) ? EMAIL_USED : PERSON_USED);
@@ -56,6 +62,8 @@ export async function getLuna(token: unknown) {
   if (record.kind !== "luna") throw new Error("Este link é de um mapa. Abra em meuastroia.com.br/mapa.");
   const owned = new Set<ProductId>();
   for (const order of orders) if (order.status === "approved") parseItems(order.items).forEach((item) => owned.add(item));
+  if (record.test?.luna) owned.add("luna");
+  if (record.test?.duo) owned.add("duo");
   const luna = owned.has("luna"), duo = luna && owned.has("duo");
   return { record, tokenHash, email: String(JSON.parse(row.request_json).email ?? ""), owned: { luna, duo }, pendingOrderIds: orders.filter((o) => isOpenStatus(o.status)).map((o) => o.order_id).slice(0, 3) };
 }
@@ -75,6 +83,14 @@ async function store(tokenHash: string, before: LunaRecord, after: LunaRecord) {
   const result = await (await database()).prepare("UPDATE guest_reports SET analysis_json = ? WHERE token_hash = ? AND analysis_json = ?")
     .bind(JSON.stringify(after), tokenHash, JSON.stringify(before)).run();
   return (result.meta?.changes ?? 0) > 0;
+}
+
+/** Abre sem pagar. Só mapa nascido no modo teste: um mapa de cliente nunca passa por aqui. */
+export async function openForTest(token: unknown, items: unknown) {
+  const { record, tokenHash } = await getLuna(token);
+  if (!record.test) throw new Error("Este mapa não é de teste.");
+  const wanted = Array.isArray(items) ? items : [];
+  await store(tokenHash, record, { ...record, test: { luna: record.test.luna || wanted.includes("luna"), duo: record.test.duo || wanted.includes("duo") } });
 }
 
 /** Escolhe a caixa grátis. Vale a primeira: as outras são do completo. */

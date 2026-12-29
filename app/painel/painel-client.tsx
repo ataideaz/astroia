@@ -6,6 +6,7 @@ type Bucket = { visits: number; offerViews?: number; offerOpens?: number; exitVi
 type Data = {
   days: number;
   totals: Bucket;
+  luna?: Array<{ label: string; total: number }>;
   refunds: { count: number; value: number };
   byDay: Array<Bucket & { day: string }>;
   bySource: Array<Bucket & { source: string }>;
@@ -199,6 +200,54 @@ function PeopleView({ people, tab, search, setSearch, onMarkTest, onDownloadAllE
   );
 }
 
+/** Em que tela da Luna as pessoas param. */
+function LunaScreens({ rows }: { rows?: Array<{ label: string; total: number }> }) {
+  const first = rows?.[0]?.total ?? 0;
+  if (!rows?.length || !first) return <p className="pn-empty">Ainda sem dados neste período. Conta a partir de 29/12/2026.</p>;
+  const lost = rows.map((r, i) => (i < rows.length - 1 ? Math.max(0, r.total - rows[i + 1].total) : 0));
+  const worst = Math.max(...lost);
+  return (
+    <div className="pn-table-wrap"><table className="pn-table" style={{ minWidth: 0 }}>
+      <thead><tr><th>Tela</th><th>Chegaram</th><th>Pararam</th></tr></thead>
+      <tbody>{rows.map((r, i) => (
+        <tr key={r.label}>
+          <td style={{ whiteSpace: "normal" }}>{i + 1}. {r.label}<div aria-hidden="true" style={{ height: 6, borderRadius: 3, marginTop: 6, background: "#f2d38b", width: `${Math.min(100, (r.total / first) * 100)}%`, minWidth: r.total ? 4 : 0 }} /></td>
+          <td>{r.total}<br /><small>{pct(r.total, first)}</small></td>
+          <td>{i === rows.length - 1 ? "—" : lost[i] ? <>{lost[i]}<br /><small>{pct(lost[i], r.total)}{lost[i] === worst ? " · maior perda" : ""}</small></> : "0"}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
+/** Link que abre a Luna sem pagar, para o dono testar. */
+function TestPass({ adminKey }: { adminKey: string }) {
+  const [link, setLink] = useState("");
+  const [note, setNote] = useState("");
+  async function call(cancel: boolean) {
+    setNote("");
+    try {
+      const response = await fetch("/api/painel/passe", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ cancel }) });
+      const result = await response.json() as { pass?: string; days?: number; error?: string };
+      if (!response.ok) throw new Error(result.error || "Não deu certo agora.");
+      setLink(result.pass ? `${window.location.origin}/?modo=teste#teste=${result.pass}` : "");
+      setNote(cancel ? "Todos os links de teste foram cancelados." : `Vale por ${result.days} dias. Quem tiver o link abre tudo sem pagar: não compartilhe.`);
+    } catch (e) { setNote(e instanceof Error ? e.message : "Não deu certo agora."); }
+  }
+  return (
+    <section>
+      <div className="pn-tools">
+        <b>Modo teste da Luna</b>
+        <button className="pn-link" onClick={() => void call(false)} type="button">Criar link de teste</button>
+        {link ? <a className="pn-link" href={link} rel="noreferrer" target="_blank">Abrir aqui</a> : null}
+        {link ? <button className="pn-link" onClick={() => void navigator.clipboard.writeText(link).then(() => setNote("Link copiado. Abra no celular.")).catch(() => setNote("Não consegui copiar. Segure o dedo em Abrir aqui e copie o link."))} type="button">Copiar para o celular</button> : null}
+        <button className="pn-link pn-muted" onClick={() => void call(true)} type="button">Cancelar links</button>
+      </div>
+      {note ? <p className="pn-note">{note}</p> : null}
+    </section>
+  );
+}
+
 export default function PainelClient() {
   const [key, setKey] = useState("");
   const [days, setDays] = useState(7);
@@ -287,6 +336,8 @@ export default function PainelClient() {
             <button className="pn-link" onClick={() => void load(key, days)} type="button">{loading ? "Atualizando…" : "↻ Atualizar"}</button>
           </div>
 
+          <TestPass adminKey={key} />
+
           <div className="pn-tabs" role="tablist">
             {([["resumo", "Resumo"], ["vendas", `Vendas${people ? ` (${people.sales.length})` : ""}`], ["mapas", `Mapas grátis${people ? ` (${people.maps.length})` : ""}`], ["emails", `E-mails${people ? ` (${people.leads.length})` : ""}`]] as Array<[Tab, string]>).map(([id, label]) => (
               <button aria-selected={tab === id} className={tab === id ? "on" : ""} key={id} onClick={() => setTab(id)} role="tab" type="button">{label}</button>
@@ -310,8 +361,12 @@ export default function PainelClient() {
             </section>
           ) : null}
 
+          <h2>Onde as pessoas param na Luna</h2>
+          <p className="pn-note">Cada aparelho conta uma vez por tela. O modo teste não entra.</p>
+          <LunaScreens rows={data.luna} />
+
           <div className="pn-reset">
-            <span>Fez testes? Zere as contagens de <b>Viram a oferta</b>, <b>Abriram a compra</b>, <b>Clicaram em pagar</b> e <b>Pix gerados</b> registradas até agora (visitas, mapas e vendas não mudam).</span>
+            <span>Fez testes? Zere as contagens de <b>Viram a oferta</b>, <b>Abriram a compra</b>, <b>Clicaram em pagar</b>, <b>Pix gerados</b> e <b>telas da Luna</b> registradas até agora (visitas, mapas e vendas não mudam).</span>
             <TestButton label="Zerar funil até agora" confirmLabel="Sim, zerar" onConfirm={resetFunnel} />
           </div>
 

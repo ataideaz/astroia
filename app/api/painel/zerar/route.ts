@@ -1,11 +1,12 @@
 import { env } from "cloudflare:workers";
+import { LUNA_SCREENS } from "../../../../lib/site-events";
 import { checkAdmin } from "../../../../lib/admin-auth";
 export const dynamic = "force-dynamic";
 
 // Zera as contagens anônimas do funil (viu a oferta, abriu a compra, clicou em
 // pagar, Pix gerado) registradas até agora. Usado depois de testes. Visitas,
 // mapas e vendas não são tocados.
-const TYPES = ["offer_view", "offer_open", "exit_view", "checkout", "pix"];
+const TYPES = ["offer_view", "offer_open", "exit_view", "checkout", "pix", ...LUNA_SCREENS.map((_, i) => `luna_${i}`)];
 
 export async function POST(request: Request) {
   const denied = await checkAdmin(request);

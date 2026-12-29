@@ -1,6 +1,6 @@
 import { cleanAttribution } from "../../../lib/attribution";
 import { limitRequest, markOfferStep } from "../../../lib/guest-reports";
-import { recordSiteEvent } from "../../../lib/site-events";
+import { LUNA_SCREENS, recordSiteEvent } from "../../../lib/site-events";
 export const dynamic = "force-dynamic";
 
 // Recebe visita, "viu a oferta" e "abriu a compra" (uma vez por sessão). Mapas e checkouts são
@@ -10,6 +10,13 @@ export async function POST(request: Request) {
     const raw = await request.text();
     if (raw.length > 3000) return new Response(null, { status: 413 });
     const body = JSON.parse(raw) as { type?: string; attribution?: unknown; reportToken?: unknown; count?: boolean };
+    // Tela da Luna (uma vez por aparelho): anônimo, só para saber onde as pessoas param.
+    const screen = /^luna_(\d{1,2})$/.exec(body.type ?? "");
+    if (screen && Number(screen[1]) < LUNA_SCREENS.length) {
+      await limitRequest(request, "track-luna", 600);
+      await recordSiteEvent(`luna_${Number(screen[1])}`, cleanAttribution(body.attribution));
+      return new Response(null, { status: 204 });
+    }
     // Passos do funil que só o navegador vê (uma vez por sessão cada).
     const type = body.type === "visit" || body.type === "offer_view" || body.type === "offer_open" || body.type === "exit_view" ? body.type : null;
     if (!type) return new Response(null, { status: 400 });

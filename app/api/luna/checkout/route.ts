@@ -46,7 +46,7 @@ export async function POST(request: Request) {
           ip: request.headers.get("cf-connecting-ip") || undefined,
           userAgent: request.headers.get("user-agent")?.slice(0, 400) || undefined,
         }),
-        recordSiteEvent("checkout", attribution),
+        luna.record.test ? null : recordSiteEvent("checkout", attribution),
       ]);
     }
     if (redirect) return Response.json({ orderId, checkoutUrl }, { headers: { "Cache-Control": "no-store" } });

@@ -56,6 +56,16 @@ export function currentAttribution(): Attribution | null {
 }
 
 /** Conta uma visita por sessão do navegador (anônimo). */
+/** Modo teste do dono: guarda o passe neste aparelho. Nada dele entra no funil nem no Pixel. */
+const TEST_KEY = "astroia-teste";
+export function testPass() {
+  try { return window.localStorage.getItem(TEST_KEY) || ""; } catch { return ""; }
+}
+export function setTestPass(pass: string) {
+  try { if (pass) window.localStorage.setItem(TEST_KEY, pass); else window.localStorage.removeItem(TEST_KEY); } catch { /* sem armazenamento */ }
+}
+const testing = () => Boolean(testPass()) || window.location.hash.startsWith("#teste=");
+
 export function trackVisit() {
   trackFunnel("visit");
 }
@@ -66,6 +76,7 @@ export function setTrackingReport(token: string) { currentReport = token; }
 
 /** Conta um passo do funil uma única vez por sessão do navegador (anônimo). */
 export function trackFunnel(type: "visit" | "offer_view" | "offer_open" | "exit_view") {
+  if (testing()) return;
   // Prévia privada da oferta nova (?oferta=v2): não entra nas contagens do painel.
   if (read("session", "astroia-preview-v2") === "1" || window.location.search.includes("oferta=v2")) return;
   const key = type === "visit" ? VISIT_KEY : `astroia-ev-${type}`;
@@ -76,6 +87,22 @@ export function trackFunnel(type: "visit" | "offer_view" | "offer_open" | "exit_
   write("session", key, "1");
   if (markKey) write("session", markKey, "1");
   const body = JSON.stringify({ type, attribution: currentAttribution(), ...(markKey && !marked ? { reportToken: currentReport } : {}), ...(counted ? { count: false } : {}) });
+  try {
+    if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
+      void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+    }
+  } catch { /* estatística: ignora */ }
+}
+
+/** Tela da Luna em que a pessoa chegou: conta uma vez por aparelho, e só para quem começou do início. */
+const SCREENS_KEY = "astroia-telas";
+export function trackScreen(index: number) {
+  if (testing()) return;
+  let seen: number[] = [];
+  try { seen = JSON.parse(window.localStorage.getItem(SCREENS_KEY) || "[]"); } catch { seen = []; }
+  if (!Array.isArray(seen) || seen.includes(index) || (index > 0 && !seen.includes(0))) return;
+  try { window.localStorage.setItem(SCREENS_KEY, JSON.stringify([...seen, index])); } catch { return; }
+  const body = JSON.stringify({ type: `luna_${index}`, attribution: currentAttribution() });
   try {
     if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
       void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
@@ -98,7 +125,7 @@ export function adSignals(): AdSignals {
 
 /** Carrega o Pixel da Meta (só chamar com consentimento). */
 export function loadMetaPixel(pixelId: string) {
-  if (typeof window === "undefined" || window.fbq || !/^\d{5,20}$/.test(pixelId)) return;
+  if (typeof window === "undefined" || testing() || window.fbq || !/^\d{5,20}$/.test(pixelId)) return;
   const fbq: Fbq = function (...args: unknown[]) {
     if (fbq.callMethod) (fbq.callMethod as (...a: unknown[]) => void)(...args); else fbq.queue!.push(args);
   } as Fbq;
@@ -121,6 +148,7 @@ export function loadMetaPixel(pixelId: string) {
 const pendingEvents: Array<[string, Record<string, unknown>, string | undefined]> = [];
 
 export function metaEvent(name: string, params: Record<string, unknown> = {}, eventId?: string) {
+  if (testing()) return;
   const consent = getConsent();
   if (consent === null) { if (pendingEvents.length < 10) pendingEvents.push([name, params, eventId]); return; }
   if (consent !== "granted" || !window.fbq) return;

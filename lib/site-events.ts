@@ -1,6 +1,12 @@
 import { dayInBrazil, sourceOf, type Attribution } from "./attribution";
 
-export type SiteEventType = "visit" | "offer_view" | "offer_open" | "exit_view" | "map" | "checkout" | "pix";
+/** Telas da Luna, na ordem. O número vai no evento: luna_0, luna_1... */
+export const LUNA_SCREENS = [
+  "Abriu o site (tela do nome)", "E-mail", "Raspadinha", "Estourar os planetas", "Escolher a carta", "Data de nascimento",
+  "Carta do signo", "As 6 caixas de 2027", "Raspou a caixa e leu", "Abriu a compra", "Clicou em pagar", "Pagou",
+];
+export type LunaScreen = `luna_${number}`;
+export type SiteEventType = "visit" | "offer_view" | "offer_open" | "exit_view" | "map" | "checkout" | "pix" | LunaScreen;
 
 /** Conta um passo do funil. Anônimo: só dia, tipo e origem. Nunca derruba a requisição. */
 export async function recordSiteEvent(type: SiteEventType, attribution: Attribution | null | undefined) {
