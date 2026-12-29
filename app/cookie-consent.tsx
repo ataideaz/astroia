@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { flushPendingEvents, getConsent, loadMetaPixel, rememberAttribution, setConsent, trackVisit } from "../lib/ad-tracking";
 
 /** Aviso de cookies (LGPD) + Pixel da Meta só depois do "Aceitar". */
@@ -20,7 +21,10 @@ export default function CookieConsent({ pixelId }: { pixelId?: string }) {
       timer = window.setTimeout(show, 4000);
       window.addEventListener("scroll", show, { passive: true, once: true });
     }
-    const reopen = () => setOpen(true);
+    const reopen = () => {
+      setOpen(true);
+      window.setTimeout(() => document.querySelector("#cookie-slot .cookie-bar")?.scrollIntoView({ block: "center" }), 60);
+    };
     window.addEventListener("astroia-open-cookies", reopen);
     return () => {
       window.clearTimeout(timer);
@@ -41,7 +45,9 @@ export default function CookieConsent({ pixelId }: { pixelId?: string }) {
     else if (value === "denied" && window.fbq) window.location.reload();
   }
 
-  return (
+  // Na página da Luna o aviso fica encaixado no fim do conteúdo, para nunca cobrir um botão.
+  const slot = document.getElementById("cookie-slot");
+  const bar = (
     <div className="cookie-bar" role="dialog" aria-live="polite" aria-label="Aviso de cookies">
       <p>
         <strong>Posso usar cookies? 🍪</strong> Eles ajudam o AstroIA a mostrar anúncios para quem gosta de
@@ -53,4 +59,5 @@ export default function CookieConsent({ pixelId }: { pixelId?: string }) {
       </div>
     </div>
   );
+  return slot ? createPortal(bar, slot) : bar;
 }

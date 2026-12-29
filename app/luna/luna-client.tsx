@@ -108,6 +108,7 @@ export default function LunaClient() {
   return (
     <>
       <div dangerouslySetInnerHTML={{ __html: MARKUP }} suppressHydrationWarning />
+      <div id="cookie-slot" />
       <footer className="foot">
         <a href="/termos">Termos e garantia</a><a href="/privacidade">Privacidade</a>
         <button type="button" onClick={openCookiePreferences}>Cookies</button>
