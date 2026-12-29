@@ -151,7 +151,7 @@ export default function LunaClient() {
             {want.includes("luna") ? (
               <label className="ex">
                 <input type="checkbox" checked={duo} onChange={(event) => setDuo(event.target.checked)} />
-                <span><b>Levar também o Nós dois, + {brl(report.prices.duo)}</b><br />O que une você e quem você ama, e o melhor período para os dois.</span>
+                <span><b>Levar também o Nós dois, + {brl(report.prices.duo)}</b><br />Estoure, tire a carta e raspe 6 caixas sobre você e quem você ama.</span>
               </label>
             ) : null}
             <ul>

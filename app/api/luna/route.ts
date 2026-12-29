@@ -7,7 +7,7 @@ import { validTestPass } from "../../../lib/test-pass";
 import { geoFromCf } from "../../../lib/br-geo";
 export const dynamic = "force-dynamic";
 
-type Body = { action?: string; token?: string; key?: string; pass?: string; items?: unknown; refresh?: boolean; name?: string; email?: string; consent?: boolean; birthDate?: string; picks?: number[]; card?: number; mate?: string; box?: number; attribution?: unknown };
+type Body = { action?: string; token?: string; key?: string; pass?: string; items?: unknown; refresh?: boolean; name?: string; email?: string; consent?: boolean; birthDate?: string; picks?: number[]; card?: number; phase?: number; mate?: string; box?: number; attribution?: unknown };
 
 export async function POST(request: Request) {
   try {
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       await chooseBox(token, body.box);
     } else if (body.action === "duo") {
       await limitRequest(request, "luna-duo", 30);
-      await saveDuo(token, body.name, body.birthDate, body.mate);
+      await saveDuo(token, body);
     } else if (body.action !== "report") throw new Error("Pedido inválido.");
 
     let luna = await getLuna(token);

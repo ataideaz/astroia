@@ -1,6 +1,6 @@
 // Luna: cria, lê e atualiza o "Seu 2027" (mesma tabela dos mapas, com kind = "luna").
 import { WORDS } from "./luna-data";
-import { BOX_COUNT, adultBirthDate, lunaDuo, lunaFree, lunaFull, signOf, type LunaRecord } from "./luna";
+import { BOX_COUNT, adultBirthDate, duoReady, lunaDuo, lunaFree, lunaFull, signOf, type LunaRecord } from "./luna";
 import { database, digest, isOpenStatus, reportRow } from "./guest-reports";
 import { parseItems, productPrice, type ProductId } from "./products";
 import type { Attribution } from "./attribution";
@@ -74,7 +74,7 @@ export function publicLuna({ record, owned, email }: Awaited<ReturnType<typeof g
     ...lunaFree(record), owned, email,
     prices: { luna: productPrice("luna"), duo: productPrice("duo") },
     full: owned.luna ? lunaFull(record) : null,
-    duo: owned.duo && record.duo ? { name: record.duo.name, mate: record.duo.mate, sign: signOf(record.duo.birthDate), html: lunaDuo(record, record.duo), left: Math.max(0, DUO_SAVES - record.duo.saves) } : null,
+    duo: owned.duo && record.duo ? { name: record.duo.name, mate: record.duo.mate, sign: signOf(record.duo.birthDate), view: duoReady(record.duo) ? lunaDuo(record, record.duo) : null, left: Math.max(0, DUO_SAVES - record.duo.saves) } : null,
   };
 }
 
@@ -101,13 +101,25 @@ export async function chooseBox(token: unknown, value: unknown) {
   if (record.box === null) await store(tokenHash, record, { ...record, box });
 }
 
-export async function saveDuo(token: unknown, name: unknown, birthDate: unknown, owl: unknown) {
+export async function saveDuo(token: unknown, input: { name?: unknown; birthDate?: unknown; mate?: unknown; picks?: unknown; card?: unknown; phase?: unknown }) {
   const { record, tokenHash, owned } = await getLuna(token);
   if (!owned.duo) throw new Error("Nós dois ainda não está liberado.");
-  const next = { name: cleanName(name), birthDate: adultBirthDate(birthDate), mate: owl === "o" ? "o" as const : "a" as const };
-  const same = record.duo?.name === next.name && record.duo?.birthDate === next.birthDate;
-  // Trocar só o desenho (corujo ou coruja) não gasta uma troca.
-  if (!same && record.duo && record.duo.saves >= DUO_SAVES) throw new Error("Você já usou as trocas deste Nós dois.");
-  const duo = { ...next, saves: record.duo ? record.duo.saves + (same ? 0 : 1) : 0 };
+  const old = record.duo;
+  // Quem comprou antes das cartas já tem a pessoa salva: só completa as escolhas.
+  const person = input.birthDate === undefined && old ? { name: old.name, birthDate: old.birthDate, mate: old.mate }
+    : { name: cleanName(input.name), birthDate: adultBirthDate(input.birthDate), mate: input.mate === "o" ? "o" as const : "a" as const };
+  const same = old?.name === person.name && old?.birthDate === person.birthDate;
+  if (!same && old && old.saves >= DUO_SAVES) throw new Error("Você já usou as trocas deste Nós dois.");
+  let choice = { picks: old?.picks, card: old?.card, phase: old?.phase };
+  // Mesma pessoa com tudo escolhido: as cartas não mudam.
+  if (!same || !old || !duoReady(old)) {
+    const picks = Array.isArray(input.picks) ? [...new Set(input.picks.map(Number))] : [];
+    const card = Number(input.card ?? -1), phase = Number(input.phase ?? -1);
+    if (picks.length !== 3 || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= WORDS.length)) throw new Error("Escolha 3 planetas antes.");
+    if (!Number.isInteger(phase) || phase < 0 || phase > 3) throw new Error("Escolha o momento de vocês.");
+    if (!Number.isInteger(card) || card < 0 || card > 6) throw new Error("Escolha uma carta antes.");
+    choice = { picks, card, phase };
+  }
+  const duo = { ...person, ...choice, saves: old ? old.saves + (same ? 0 : 1) : 0 };
   if (!(await store(tokenHash, record, { ...record, duo }))) throw new Error("Não consegui salvar. Tente de novo.");
 }
