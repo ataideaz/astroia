@@ -15,6 +15,7 @@ type Order = { orderId: string; items: Item[]; email: string; amount: number; pu
 // Sempre o mesmo objeto: com um novo a cada render, o React reescreve o HTML e apaga a tela do jogo.
 const HTML = { __html: MARKUP };
 
+const HEART = "M12 21C5 15 2 11.500 2 8a5.200 5.200 0 0 1 10-2 5.200 5.200 0 0 1 10 2c0 3.500-3 7-10 13z";
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const EMAIL_KEY = "astroia-email";
 const stored = (key: string) => { try { return window.localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -22,6 +23,7 @@ const stored = (key: string) => { try { return window.localStorage.getItem(key) 
 export default function LunaClient() {
   const game = useRef<Game | null>(null);
   const dialog = useRef<HTMLDialogElement | null>(null);
+  const title = useRef<HTMLHeadingElement | null>(null);
   const [want, setWant] = useState<Item[] | null>(null);
   const [duo, setDuo] = useState(false);
   const [email, setEmail] = useState("");
@@ -66,7 +68,8 @@ export default function LunaClient() {
   }, []);
 
   useEffect(() => {
-    if (want && !dialog.current?.open) dialog.current?.showModal();
+    // O foco vai para o título: no e-mail, o teclado do celular abriria sozinho.
+    if (want && !dialog.current?.open) { dialog.current?.showModal(); title.current?.focus({ preventScroll: true }); }
     if (!want && dialog.current?.open) dialog.current.close();
   }, [want]);
 
@@ -149,25 +152,42 @@ export default function LunaClient() {
       <dialog id="buy" ref={dialog} onClose={() => { setWant(null); setOrder(null); }} aria-labelledby="buy-title">
         {want && report && !order ? (
           <>
-            <h2 id="buy-title">{want.includes("luna") ? "Seu 2027 inteiro" : "Nós dois em 2027"}</h2>
-            {want.includes("luna") ? (
-              <label className="ex">
-                <input type="checkbox" checked={duo} onChange={(event) => setDuo(event.target.checked)} />
-                <span><b>Levar também o Nós dois, + {brl(report.prices.duo)}</b><br />Estoure, tire a carta e raspe 6 caixas sobre você e quem você ama.</span>
-              </label>
-            ) : null}
-            <ul>
-              {items.map((id) => <li className="ln" key={id}><span>{id === "luna" ? "2027 completo" : "Nós dois"}</span><span>{brl(report.prices[id])}</span></li>)}
-              <li className="ln tot"><span>Total</span><span>{brl(total)}</span></li>
-            </ul>
+            <h2 id="buy-title" ref={title} tabIndex={-1}>{want.includes("luna") ? "Seu 2027 inteiro" : "Nós dois em 2027"}</h2>
             <label className="fld">Seu e-mail
               <input type="email" inputMode="email" autoComplete="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} />
             </label>
-            {error ? <p className="bad" role="alert">{error}</p> : null}
-            {test ? <button className="go" type="button" disabled={busy} onClick={openFree}>Abrir sem pagar (teste)</button> : null}
-            <button className="go" type="button" disabled={busy} onClick={() => pay("pix")}>{busy ? "Preparando..." : `Pagar ${brl(total)} com Pix`}</button>
+            {want.includes("luna") ? (
+              <section className={duo ? "duo in" : "duo"} aria-labelledby="duo-title">
+                <h3 id="duo-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>E o amor, combina?</h3>
+                <p>Leve junto o <b>Nós dois</b> e veja você e quem você ama em 2027:</p>
+                <ul>
+                  <li><b>A química</b> e o jeito de amar de cada um</li>
+                  <li><b>Onde pega</b> e o que a pessoa precisa ouvir</li>
+                  <li><b>Os 3 melhores meses</b> e as datas para marcar</li>
+                  <li><b>Uma mensagem pronta</b> para mandar hoje</li>
+                </ul>
+                <button type="button" className="add" aria-pressed={duo} onClick={() => setDuo(!duo)}>{duo ? "✓ Nós dois incluído" : `Quero junto por + ${brl(report.prices.duo)}`}</button>
+                <small>{duo ? "Mudou de ideia? Toque de novo para tirar." : "É opcional. Você só precisa da data de nascimento da pessoa."}</small>
+              </section>
+            ) : null}
+            <ul>
+              {items.map((id) => <li className="ln" key={id}><span>{id === "luna" ? "2027 completo" : "Nós dois"}</span><span>{brl(report.prices[id])}</span></li>)}
+            </ul>
+            <div className="payb">
+              {error ? <p className="bad" role="alert">{error}</p> : null}
+              {test ? <button className="go" type="button" disabled={busy} onClick={openFree}>Abrir sem pagar (teste)</button> : null}
+              <button className="pixb" type="button" disabled={busy} onClick={() => pay("pix")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12 12 22 2 12zM12 8 8 12l4 4 4-4z" /></svg>
+                <span>{busy ? "Preparando..." : `Pagar ${brl(total)} com Pix`}<small>{busy ? "Só um instante" : "Mercado Pago, garantia de 7 dias"}</small></span>
+              </button>
+            </div>
             <button className="txt" type="button" disabled={busy} onClick={() => pay("card")}>Prefiro cartão</button>
-            <p className="note">Pagamento único pelo Mercado Pago, sem assinatura. Garantia de 7 dias.</p>
+            <ul className="safe">
+              <li><b>Mercado Pago</b> cuida do pagamento</li>
+              <li><b>Abre na hora,</b> aqui mesmo, sem cadastro</li>
+              <li><b>7 dias de garantia:</b> não gostou, devolvemos</li>
+              <li><b>Pagamento único,</b> sem assinatura</li>
+            </ul>
           </>
         ) : null}
         {order ? (
