@@ -1,5 +1,5 @@
 import { limitRequest } from "../../../lib/guest-reports";
-import { EMAIL_USED, chooseBox, createLuna, emailUsed, getLuna, openForTest, publicLuna, saveDuo } from "../../../lib/luna-reports";
+import { EMAIL_USED, canReturn, chooseBox, createLuna, emailUsed, getLuna, openForTest, publicLuna, returnToLuna, saveDuo } from "../../../lib/luna-reports";
 import { normalizedEmail } from "../../../lib/site-auth";
 import { cleanAttribution } from "../../../lib/attribution";
 import { recordSiteEvent } from "../../../lib/site-events";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       const email = normalizedEmail(body.email);
       if (!email) throw new Error("Confira o seu e-mail.");
       if (body.action === "check") {
-        if (!test && (await emailUsed(email))) return Response.json({ error: EMAIL_USED, used: true }, { status: 409 });
+        if (!test && (await emailUsed(email))) return Response.json({ error: EMAIL_USED, used: true, back: await canReturn(email) }, { status: 409 });
         return Response.json({ ok: true });
       }
       // Novidades: só com a caixinha marcada pela pessoa.
@@ -44,6 +44,13 @@ export async function POST(request: Request) {
       const made = await createLuna({ ...body, email, marketingConsent: body.consent }, attribution, geo, test);
       token = made.token;
       if (made.created && !test) await recordSiteEvent("map", attribution);
+    } else if (body.action === "back") {
+      // Já fez a Luna e não pagou: volta ao mesmo 2027. Poucas tentativas, para ninguém adivinhar a data.
+      const email = normalizedEmail(body.email);
+      if (!email) throw new Error("Confira o seu e-mail.");
+      await limitRequest(request, "luna-back", 12);
+      await limitRequest(request, "luna-back-email", 8, email);
+      token = await returnToLuna(email, body.birthDate);
     } else if (body.action === "free") {
       if (!test) throw new Error("Pedido inválido.");
       await openForTest(token, body.items);

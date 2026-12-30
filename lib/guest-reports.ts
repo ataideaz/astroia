@@ -10,8 +10,14 @@ import { parseItems, type ProductId } from "./products";
 import { buildNameReading } from "./name-numerology";
 import type { AdSignals, Attribution } from "./attribution";
 
-export async function limitRequest(request: Request, scope: string, limit: number) {
-  const ip = request.headers.get("cf-connecting-ip") || "local";
+/** Qual mapa a chave abre: o dela mesma ou, para quem voltou por outro navegador, o 2027 original. */
+export async function reportHash(token: string) {
+  const hash = await digest(token);
+  const alias = await (await database()).prepare("SELECT token_hash FROM luna_access WHERE alias_hash = ?").bind(hash).first<{ token_hash: string }>();
+  return alias?.token_hash ?? hash;
+}
+export async function limitRequest(request: Request, scope: string, limit: number, who?: string) {
+  const ip = who ?? (request.headers.get("cf-connecting-ip") || "local");
   const bucket = Math.floor(Date.now() / 3600000);
   const key = await digest(`${scope}:${ip}:${bucket}`);
   const result = await (await database()).prepare(`INSERT INTO guest_limits (id, count, expires_at) VALUES (?, 1, ?)
@@ -25,7 +31,7 @@ export async function markOfferStep(token: unknown, step: "offer_view" | "offer_
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return;
   const column = step === "offer_view" ? "offer_viewed_at" : step === "exit_view" ? "offer_exit_at" : "offer_opened_at";
   await (await database()).prepare(`UPDATE guest_reports SET ${column} = COALESCE(${column}, ?) WHERE token_hash = ?`)
-    .bind(Date.now(), await digest(token)).run();
+    .bind(Date.now(), await reportHash(token)).run();
 }
 
 export async function createGuestReport(input: AnalyzeRequest, allowUnpaidPremium = false, attribution: Attribution | null = null, geo: string | null = null) {
@@ -108,7 +114,7 @@ export const isOpenStatus = (status: string | null) => status === null || OPEN_S
 
 export async function reportRow(token: unknown) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Link privado inválido.");
-  const tokenHash = await digest(token);
+  const tokenHash = await reportHash(token);
   const db = await database();
   const row = await db.prepare("SELECT request_json, analysis_json, order_id, checkout_url, compat_json FROM guest_reports WHERE token_hash = ?")
     .bind(tokenHash).first<{ request_json: string; analysis_json: string; order_id: string | null; checkout_url: string | null; compat_json: string | null }>();
@@ -167,7 +173,7 @@ export type OrderAdData = { attribution: Attribution | null; signals: AdSignals;
 
 export async function attachOrder(token: string, orderId: string, checkoutUrl = "", items: ProductId[] = ["map"], adData: OrderAdData | null = null) {
   const db = await database();
-  const tokenHash = await digest(token);
+  const tokenHash = await reportHash(token);
   const stored = adData ? JSON.stringify(adData.signals.consent ? adData : { attribution: adData.attribution, signals: { consent: false } }) : null;
   await db.prepare("INSERT OR REPLACE INTO report_orders (order_id, token_hash, items, checkout_url, attribution_json, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(orderId, tokenHash, JSON.stringify(items), checkoutUrl, stored, Date.now()).run();
@@ -180,7 +186,7 @@ export async function attachOrder(token: string, orderId: string, checkoutUrl = 
 export async function orderBelongsToReport(token: unknown, orderId: string) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return false;
   const row = await (await database()).prepare("SELECT 1 AS ok FROM report_orders WHERE order_id = ? AND token_hash = ?")
-    .bind(orderId, await digest(token)).first<{ ok: number }>();
+    .bind(orderId, await reportHash(token)).first<{ ok: number }>();
   return Boolean(row);
 }
 
@@ -193,6 +199,6 @@ export async function saveCompat(token: string, expectedSaves: number, compat: S
   // Só grava se ninguém salvou no meio do caminho (evita duas correções ao mesmo tempo).
   const result = await (await database()).prepare(
     "UPDATE guest_reports SET compat_json = ? WHERE token_hash = ? AND COALESCE(json_extract(compat_json, '$.saves'), 0) = ?",
-  ).bind(JSON.stringify(compat), await digest(token), expectedSaves).run();
+  ).bind(JSON.stringify(compat), await reportHash(token), expectedSaves).run();
   return (result.meta?.changes ?? 0) > 0;
 }

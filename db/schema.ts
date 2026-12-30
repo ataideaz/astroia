@@ -135,6 +135,10 @@ export const siteEvents = sqliteTable("site_events", {
  ad: text("ad"),
  createdAt: integer("created_at").notNull(),
 });
+/** Chaves extras para o mesmo 2027: quem volta por outro navegador sem ter pago. */
+export const lunaAccess = sqliteTable("luna_access", {
+ aliasHash: text("alias_hash").primaryKey(), tokenHash: text("token_hash").notNull(), createdAt: integer("created_at").notNull(),
+});
 export const guestLimits = sqliteTable("guest_limits", {
  id: text("id").primaryKey(), count: integer("count").notNull(), expiresAt: integer("expires_at").notNull(),
 });

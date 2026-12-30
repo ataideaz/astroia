@@ -29,6 +29,26 @@ export async function emailUsed(email: string) {
   return Boolean(await (await database()).prepare(`${SAME_EMAIL} LIMIT 1`).bind(emailKey(email), email).first());
 }
 
+/** O 2027 deste e-mail ainda não foi pago? Então a pessoa pode voltar a ele confirmando o nascimento. */
+const BY_EMAIL = `SELECT gr.token_hash AS hash, json_extract(gr.request_json, '$.birthDate') AS birth,
+  (SELECT COUNT(*) FROM report_orders ro JOIN payment_orders po ON po.id = ro.order_id WHERE ro.token_hash = gr.token_hash AND po.status = 'approved') AS paid
+  FROM guest_reports gr WHERE gr.excluded_at IS NULL AND json_extract(gr.analysis_json, '$.kind') = 'luna'
+  AND (json_extract(gr.request_json, '$.emailKey') = ? OR json_extract(gr.request_json, '$.email') = ?) ORDER BY paid DESC, gr.created_at DESC LIMIT 1`;
+const byEmail = async (email: string) => (await database()).prepare(BY_EMAIL).bind(emailKey(email), email).first<{ hash: string; birth: string; paid: number }>();
+export async function canReturn(email: string) {
+  const row = await byEmail(email);
+  return Boolean(row && !row.paid);
+}
+/** Mesmo e-mail e mesmo nascimento: nova chave para o mesmo resultado (mesmas cartas, mesma caixa). */
+export async function returnToLuna(email: string, birth: unknown) {
+  const birthDate = adultBirthDate(birth), row = await byEmail(email);
+  if (!row || row.paid) throw new Error(EMAIL_USED);
+  if (row.birth !== birthDate) throw new Error("Essa data não bate com a que você me contou. Confira o dia, o mês e o ano.");
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+  await (await database()).prepare("INSERT INTO luna_access (alias_hash, token_hash, created_at) VALUES (?, ?, ?)").bind(await digest(token), row.hash, Date.now()).run();
+  return token;
+}
+
 export async function createLuna(input: { key?: unknown; name?: unknown; email: string; marketingConsent?: unknown; birthDate?: unknown; picks?: unknown; card?: unknown }, attribution: Attribution | null, geo: string | null, test = false) {
   const name = cleanName(input.name);
   if (!name) throw new Error("Me conta o seu nome.");
