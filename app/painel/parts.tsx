@@ -4,12 +4,17 @@ import { useState } from "react";
 
 export type People = {
   sales: Array<{ at: number; email: string | null; name: string | null; items: string; value: number; status: string; order: string; source: string; campaign?: string | null; ad?: string | null }>;
-  maps: Array<{ id: string; at: number; name: string | null; email: string | null; consent: boolean; recipient: string; source: string; campaign?: string | null; ad?: string | null; bought: string; checkout: boolean; box?: string | null; otherPhase?: boolean; viewed?: boolean; opened?: boolean; exited?: boolean }>;
+  maps: Array<{ id: string; at: number; name: string | null; email: string | null; consent: boolean; recipient: string; source: string; campaign?: string | null; ad?: string | null; bought: string; checkout: boolean; pay?: { step: string; at: number; items: string } | null; box?: string | null; otherPhase?: boolean; viewed?: boolean; opened?: boolean; exited?: boolean }>;
   leads: Array<{ email: string; at: number; luna: boolean; old: boolean }>;
   leadsTotal?: number;
 };
 export const when = (t: number) => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
 export const STATUS: Record<string, string> = { approved: "Pago", refunded: "Reembolsado", charged_back: "Contestado" };
+/** Onde o pagamento parou, para quem clicou em pagar e não comprou. */
+export const PAY: Record<string, string> = {
+  pix_open: "Gerou o Pix, ainda vale", pix_expired: "Gerou o Pix e não pagou", card_refused: "Cartão recusado", reviewing: "Pagamento em análise",
+  refunded: "Reembolsado", pix_error: "O Pix deu erro ao gerar", card_error: "O cartão deu erro ao enviar", form: "Saiu sem enviar o cartão",
+};
 export const RECIPIENT: Record<string, string> = { self: "Para si", child: "Filho(a)", partner: "Par", friend: "Amigo(a)", family: "Família", other: "Outra pessoa" };
 
 export function downloadCsv(name: string, rows: Array<Array<string | number>>) {

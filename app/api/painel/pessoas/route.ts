@@ -27,6 +27,21 @@ function source(json: string | null, nested = false) {
   } catch { return "direto"; }
 }
 
+/** Onde parou o último pedido da pessoa. Sai do que o Mercado Pago respondeu. */
+function payStep(raw: string | null): { step: string; at: number; items: string } | null {
+  if (!raw) return null;
+  const o = JSON.parse(raw) as { status: string; provider: string | null; paid_id: number; at: number; items: string };
+  const s = o.paid_id ? o.provider || o.status : o.provider;
+  // O Pix vale 30 minutos; a folga cobre o aviso do Mercado Pago que chega depois.
+  const step = s === "pending" ? (Date.now() - o.at > 31 * 60000 ? "pix_expired" : "pix_open")
+    : s === "cancelled" || s === "expired" ? "pix_expired"
+    : s === "rejected" ? "card_refused"
+    : s === "in_process" || s === "in_mediation" || s === "authorized" ? "reviewing"
+    : s === "refunded" || s === "charged_back" ? "refunded"
+    : s === "pix_error" || s === "card_error" ? s : "form";
+  return { step, at: o.at, items: o.items };
+}
+
 export async function GET(request: Request) {
   const denied = await checkAdmin(request);
   if (denied) return denied;
@@ -61,9 +76,12 @@ export async function GET(request: Request) {
             (SELECT GROUP_CONCAT(ro.items, '|') FROM report_orders ro JOIN payment_orders po ON po.id = ro.order_id
               WHERE ro.token_hash = gr.token_hash AND po.status = 'approved' AND po.excluded_at IS NULL) AS bought,
             (SELECT COUNT(*) FROM report_orders ro WHERE ro.token_hash = gr.token_hash) AS checkouts,
+            (SELECT json_object('status', po.status, 'provider', po.provider_status, 'paid_id', po.provider_payment_id IS NOT NULL, 'at', po.updated_at, 'items', po.offer_mode)
+              FROM report_orders ro JOIN payment_orders po ON po.id = ro.order_id
+              WHERE ro.token_hash = gr.token_hash ORDER BY po.updated_at DESC LIMIT 1) AS last_order,
             gr.offer_viewed_at AS viewed, gr.offer_opened_at AS opened, gr.offer_exit_at AS exited
      FROM guest_reports gr WHERE gr.created_at >= ? AND gr.excluded_at IS NULL AND ${ofPhase} ORDER BY gr.created_at DESC LIMIT 5000`,
-  ).bind(from).all<{ id: string; at: number; name: string | null; email: string | null; consent: number | null; recipient: string | null; attr: string | null; box: number | null; other_phase: number | null; bought: string | null; checkouts: number; viewed: number | null; opened: number | null; exited: number | null }>();
+  ).bind(from).all<{ id: string; at: number; name: string | null; email: string | null; consent: number | null; recipient: string | null; attr: string | null; box: number | null; other_phase: number | null; bought: string | null; checkouts: number; last_order: string | null; viewed: number | null; opened: number | null; exited: number | null }>();
 
   // Lista para promoções: só quem marcou que aceita receber e-mails e não cancelou.
   // Sempre a lista inteira: a tela separa quem fez só o mapa antigo de quem já fez a Luna.
@@ -93,7 +111,7 @@ export async function GET(request: Request) {
       const items = new Set((m.bought || "").split("|").flatMap((part) => { try { return JSON.parse(part) as string[]; } catch { return []; } }));
       return {
         id: m.id, at: m.at, name: m.name, email: m.email || null, consent: m.consent === 1, recipient: m.recipient || "self",
-        source: source(m.attr), ...campaignOf(m.attr), bought: [...items].join("+"), checkout: m.checkouts > 0, box: m.box === null ? null : BOX_NAMES[m.box] ?? null, otherPhase: Boolean(m.other_phase), viewed: Boolean(m.viewed), opened: Boolean(m.opened), exited: Boolean(m.exited),
+        source: source(m.attr), ...campaignOf(m.attr), bought: [...items].join("+"), checkout: m.checkouts > 0, pay: payStep(m.last_order), box: m.box === null ? null : BOX_NAMES[m.box] ?? null, otherPhase: Boolean(m.other_phase), viewed: Boolean(m.viewed), opened: Boolean(m.opened), exited: Boolean(m.exited),
       };
     }),
     leads: leads.results.map((l) => ({ email: l.email, at: l.at, luna: Boolean(l.luna), old: Boolean(l.old) })),

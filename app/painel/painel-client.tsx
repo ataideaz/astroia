@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import LunaView, { type LunaData } from "./luna-view";
 import OldView, { type OldData } from "./old-view";
 import TestPass from "./test-pass";
-import { RECIPIENT, STATUS, TestButton, downloadCsv, items, money, when, type People } from "./parts";
+import { PAY, RECIPIENT, STATUS, TestButton, downloadCsv, items, money, when, type People } from "./parts";
 
 const KEY = "astroia-painel-key";
 type Phase = "luna" | "antigo";
@@ -12,9 +12,9 @@ type Tab = "resumo" | "vendas" | "mapas" | "emails" | "testes";
 type Only = "todos" | "convidar" | "luna";
 
 /** Até onde a pessoa foi no funil (aba Mapas grátis e planilha). */
-function stepLabel(m: { bought: string; checkout: boolean; opened?: boolean; viewed?: boolean; exited?: boolean }) {
+function stepLabel(m: { bought: string; checkout: boolean; pay?: { step: string } | null; opened?: boolean; viewed?: boolean; exited?: boolean }) {
   if (m.bought) return `comprou: ${items(m.bought)}`;
-  if (m.checkout) return "clicou em pagar";
+  if (m.checkout) return m.pay ? PAY[m.pay.step] : "clicou em pagar";
   if (m.exited) return "viu a oferta de saída";
   if (m.opened) return "abriu a compra";
   if (m.viewed) return "viu a oferta";
@@ -57,6 +57,7 @@ function PeopleView({ people, phase, tab, only, setOnly, search, setSearch, onMa
     return (
       <>
         <p className="pn-note">{rows.length} {luna ? "pessoas" : "mapas"} · {rows.filter((m) => m.viewed || m.opened || m.checkout || m.bought).length} viram a oferta · {rows.filter((m) => m.opened || m.checkout || m.bought).length} abriram a compra · {rows.filter((m) => m.checkout || m.bought).length} clicaram em pagar · {bought} compraram ({rows.length ? Math.round((bought / rows.length) * 100) : 0}%). {luna ? "" : "“Viu/abriu” conta a partir de 25/10/2026, 20h."}</p>
+        {rows.some((m) => m.checkout && !m.bought && m.pay) ? <p className="pn-note"><b>Clicaram em pagar e não compraram:</b> {Object.entries(PAY).map(([id, label]) => [label, rows.filter((m) => !m.bought && m.checkout && m.pay?.step === id).length] as const).filter(([, n]) => n).map(([label, n]) => `${label}: ${n}`).join(" · ")}</p> : null}
         <div className="pn-tools">
           <input onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por e-mail, nome, origem ou campanha" value={search} />
           <button className="pn-link" onClick={() => downloadCsv(luna ? "luna-pessoas.csv" : "astroia-antigo-mapas.csv", [["Data", "Nome", luna ? "Tema grátis" : "Para quem", "E-mail", "Aceita e-mails", "Origem", "Campanha", "Anúncio", "Até onde foi", luna ? "Fez o mapa antigo" : "Fez a Luna"], ...rows.map((m) => [when(m.at), m.name || "", luna ? m.box || "" : RECIPIENT[m.recipient] || m.recipient, m.email || "", m.consent ? "sim" : "não", m.source, m.campaign || "", m.ad || "", stepLabel(m), m.otherPhase ? "sim" : "não"])])} type="button">⬇ Baixar planilha</button>
@@ -68,7 +69,7 @@ function PeopleView({ people, phase, tab, only, setOnly, search, setSearch, onMa
               <tr key={m.id || i}>
                 <td>{when(m.at)}</td><td>{m.name || "—"}{m.otherPhase ? <><br /><small>{luna ? "já fez o mapa antigo" : "já fez a Luna"}</small></> : null}</td><td>{luna ? m.box || "—" : RECIPIENT[m.recipient] || m.recipient}</td><td>{m.email || "—"}</td>
                 <td>{m.consent ? "✓" : "—"}</td><td>{m.source}</td><td>{m.campaign || "—"}</td><td>{m.ad || "—"}</td>
-                <td>{m.bought ? <span className="pn-badge ok">Comprou: {items(m.bought)}</span> : m.checkout ? <span className="pn-badge warn">Clicou em pagar</span> : m.exited ? <span className="pn-badge warn">Viu a oferta de saída</span> : m.opened ? <span className="pn-badge warn">Abriu a compra</span> : m.viewed ? <span className="pn-badge">Viu a oferta</span> : luna ? "Só o jogo" : "Só o mapa"}</td>
+                <td>{m.bought ? <span className="pn-badge ok">Comprou: {items(m.bought)}</span> : m.checkout ? <><span className={`pn-badge ${/refused|error/.test(m.pay?.step || "") ? "bad" : "warn"}`}>{m.pay ? PAY[m.pay.step] : "Clicou em pagar"}</span>{m.pay ? <><br /><small>{when(m.pay.at)} · {items(m.pay.items)}</small></> : null}</> : m.exited ? <span className="pn-badge warn">Viu a oferta de saída</span> : m.opened ? <span className="pn-badge warn">Abriu a compra</span> : m.viewed ? <span className="pn-badge">Viu a oferta</span> : luna ? "Só o jogo" : "Só o mapa"}</td>
                 <td><TestButton onConfirm={() => onMarkTest("map", m.id)} /></td>
               </tr>
             ))}</tbody>

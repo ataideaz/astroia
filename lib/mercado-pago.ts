@@ -412,6 +412,9 @@ export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormD
   };
   if (!response.ok || !payment.id) {
     console.warn("MP /v1/payments", response.status, JSON.stringify(payment).slice(0, 400));
+    // Fica no pedido para o painel mostrar que a falha foi na hora de gerar (o status do pedido não muda).
+    await env.DB.prepare("UPDATE payment_orders SET provider_status = ?, updated_at = ? WHERE id = ? AND provider_payment_id IS NULL")
+      .bind(isPix ? "pix_error" : "card_error", Date.now(), orderId).run();
     throw new Error(isPix
       ? "Não foi possível gerar o Pix agora. Confira o e-mail e tente de novo."
       : "O Mercado Pago não aceitou os dados do cartão. Confira e tente de novo, ou pague com Pix.");
