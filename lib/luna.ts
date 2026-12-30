@@ -4,6 +4,7 @@ import { BOND, DATES, LOVE, PAIRCARDS, PHASE, PLEASE, SEEN, SEND, WEEK, XRAY } f
 import { ANSWER, BOX_MORE, MONTH_MORE, SIGNAL } from "./luna-more";
 import { COUPLE_IDEAS, FLIP, JUPITER_IN, MARS_IN, MONTH_THEME, MONTH_THEME_2, MOON_IN, PAIR_ALT, PHASE_ALT, PLEASE_ALT, SEEN_ALT, VENUS_IN, WEEK_ALT, WORD_DEEP, XRAY_TIPS } from "./luna-pool";
 import { COUPLE_DAY, THEME_DAY, THEME_MORE, THEME_TIP, WORD_MORE } from "./luna-theme";
+import { CHART } from "./luna-chart";
 import { CHAPTER as CHAPTER_1, PEAK, type Chapter } from "./luna-chapter";
 import { CHAPTER_2 } from "./luna-chapter-more";
 import { BOX_AREA, BOX_SIGN, BOX_THEME, WORD_LINE } from "./luna-boxes";
@@ -169,6 +170,16 @@ function yearsOf(sky: Sky, s: number) {
   return BOXES.map((_, i) => { const year = yearOf(sky, s, i, taken); taken.push(year.best); return year; });
 }
 /** Leitura pessoal da caixa: signo, planeta do nascimento, uma das palavras escolhidas, o sinal e a pergunta. */
+/** A frase curta de cada mês do gráfico, pela força. O mês mais forte fica de fora (nulo): o texto dele é do completo. */
+function notesOf(seed: number | string, index: number, bars: number[], best: number) {
+  const chart = CHART[index], notes = Array<string | null>(12).fill(null);
+  const order = bars.map((_, m) => m).filter((m) => m !== best).sort((a, b) => bars[b] - bars[a] || a - b);
+  ([[chart.high, order.slice(0, 3)], [chart.mid, order.slice(3, 7)], [chart.low, order.slice(7)]] as Array<[string[], number[]]>).forEach(([pool, months]) => {
+    const mix = [...pool].sort((a, b) => hash(`${seed}|bar${index}|${a}`) - hash(`${seed}|bar${index}|${b}`));
+    months.forEach((m, k) => { notes[m] = mix[k]; });
+  });
+  return { notes, second: order[0] };
+}
 function boxReading(record: LunaPerson, index: number, sky = natalSky(record.birthDate), years = yearsOf(sky, signOf(record.birthDate))) {
   const theme = BOX_THEME[index], year = years[index], seed = seedOf(record), v = VAR[index], more = BOX_MORE[index];
   const one = <T,>(pool: T[], slot: string) => pool[hash(`${seed}|${slot}${index}`) % pool.length];
@@ -179,10 +190,13 @@ function boxReading(record: LunaPerson, index: number, sky = natalSky(record.bir
   const lines = [WORD_LINE[pick], ...WORD_MORE[pick]];
   const line = lines[(hash(`${seed}|word${pick}`) + before) % lines.length].replaceAll("{t}", theme).replaceAll("{T}", upper(theme));
   const ask = (kind: string, options: Array<[string, string]>) => `<div class="qa" data-q="${kind}" data-o="${esc(JSON.stringify(options))}"></div>`;
-  // Grátis: a frase certeira e o motivo do mês. O resto do retrato vem no completo.
-  const intro = `<h3>${upper(own(ruler))} em ${SIG[sky.sign[ruler]][0]}</h3><p class="lead">${RULER_LINE[index][sky.sign[ruler]]}</p>${ruler === 1 && sky.moonMaybe ? "<small>A Lua trocou de signo no dia em que você nasceu. Sem a hora, esse é o mais provável.</small>" : ""}<h3>Por que ${MONTHS[year.best].toLowerCase()}?</h3><p class="dsky">${year.why}</p>`;
+  // Grátis: a frase certeira. O motivo do mês forte e o resto do retrato vêm no completo.
+  const intro = `<h3>${upper(own(ruler))} em ${SIG[sky.sign[ruler]][0]}</h3><p class="lead">${RULER_LINE[index][sky.sign[ruler]]}</p>${ruler === 1 && sky.moonMaybe ? "<small>A Lua trocou de signo no dia em que você nasceu. Sem a hora, esse é o mais provável.</small>" : ""}`;
+  const chart = notesOf(seed, index, year.bars, year.best), month = MONTHS[year.best];
+  // O mês mais forte abre o maior texto do gráfico.
+  const peak = `<b class="pkt">${month}, o seu mês mais forte ${BOX_OF[index]}</b><span class="dsky"><b>Por que ${month.toLowerCase()}:</b> ${year.why}</span><span><b>O que muda em você:</b> ${one(CHART[index].now, "now")}</span><span><b>Como usar:</b> ${one(CHART[index].use, "use")}</span><span class="dsky"><b>Depois dele:</b> ${MONTHS[chart.second].toLowerCase()} vem em segundo, com força ${year.bars[chart.second]} de 100.</span>`;
   return {
-    bars: year.bars, best: year.best, intro, side: SIG[sky.sign[side]][0],
+    bars: year.bars, best: year.best, notes: chart.notes, peak, intro, side: SIG[sky.sign[side]][0],
     html: `${intro}<h3>O seu lado ${SIG[sky.sign[side]][0]}, que vem ${side === 1 ? "da" : "do"} ${PLANET[side][0]}</h3><p>${BOX_SIGN[index][sky.sign[side]]}</p><h3>${WORDS[pick][0]}, a palavra que você estourou</h3><p>${line}</p><h3>O sinal de que começou</h3><p>${one([...v.cue, ...more.cue], "cue")}</p>${ask("sig", SIGNAL[shuffled(seed, "sig", index)])}<div class="ask"><p><b>A Luna quer saber:</b> ${one([...v.ask, ...more.ask], "ask")}</p>${ask("ask", ANSWER[shuffled(seed, "ans", index)])}</div>`,
   };
 }
@@ -203,7 +217,7 @@ const taste = (text: string) => { const words = text.split(" "); return `${words
 function hookOf(record: LunaRecord, index: number) {
   const box = boxesOf(record).boxes[index], best = MONTHS.indexOf(box.month);
   return {
-    days: box.keyDays.length, here: box.keyDays.filter((m) => m === best).length, side: box.side,
+    days: box.keyDays.length, here: box.keyDays.filter((m) => m === best).length,
     more: THEME_MORE[index].map(([title], k) => [title, taste(box.more[k])]),
   };
 }
@@ -216,8 +230,8 @@ export function lunaFree(record: LunaRecord) {
   return {
     name: record.name, sign, cusp: cuspOf(record.birthDate), picks: record.picks, card: record.card,
     box: record.box, boxMonth: read ? MONTHS[read.best] : null, boxText: box ? box[2] : null,
-    // A força dos outros meses é do completo: aqui só o mês dela vem aceso.
-    boxRead: read && { bars: MONTHS.map((_, m) => (m === read.best ? 100 : 0)), html: read.intro },
+    // Os outros meses vêm abertos, com uma frase curta. O texto do mês mais forte (peak) nunca sai daqui.
+    boxRead: read && { bars: read.bars, notes: read.notes, html: read.intro },
     hook: record.box === null ? null : hookOf(record, record.box),
     shut: record.box === null ? [] : THEME_MORE[record.box].map((x) => x[0]),
     moons: MOON.length,
@@ -250,7 +264,7 @@ function boxesOf(record: LunaPerson) {
     const challenge = `<h3>Desafio de 7 dias ${BOX_OF[i]}</h3><p class="dn"></p><div class="wk ds">${days.map((text, k) => `<button type="button" data-d="${k}"><b>${k + 1}</b><span>${text}</span></button>`).join("")}</div>`;
     return {
       side: read.side, more: extra, keyDays: [...new Map(strong.map((x) => [`${x.day}/${x.month}`, x.month])).values()],
-      name, text, month: MONTHS[read.best], read: { bars: read.bars, html: read.html },
+      name, text, month: MONTHS[read.best], read: { bars: read.bars, notes: read.notes, peak: read.peak, html: read.html },
       // Dias da pessoa em cada mês, para o gráfico.
       dates: MONTHS.map((_, m) => [...new Set(touches.filter((x) => x.month === m).map((x) => x.day))].sort((a, b) => a - b)),
       html: `<h3>Os seus dias em 2027</h3>${skyList([...strong].sort(byDate))}${top ? `<p class="ask"><b>Marque ${top.day}/${top.month + 1}:</b> ${draw([...THEME_DAY[i], ...more.day], `day${i}`)}.</p>` : ""}<p class="dsky">O Sol passa por essa área de <b>${between(when.from, when.to)}</b>.${i === 0 ? ` Vênus passa por ali de <b>${venusIn(z)}</b>.` : ""}</p><h3>O que acontece</h3><p>${draw([...v.what, ...more.what], `what${i}`)}</p>${THEME_MORE[i].map(([title], k) => `<h3>${title}</h3><p>${extra[k]}</p>`).join("")}${path}${plan}${doAvoid(FLIP[i], draw([...v.yes, ...more.yes], `yes${i}`), draw([...v.no, ...more.no], `no${i}`))}${challenge}`,
