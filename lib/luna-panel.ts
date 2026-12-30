@@ -5,6 +5,7 @@ import { cleanAttribution, dayInBrazil, normalizeName, sourceOf, type Attributio
 import { LUNA_SCREENS, LUNA_SINCE } from "./site-events";
 import { BOX_NAMES } from "./luna";
 import { WORDS } from "./luna-data";
+import { SEX_LABELS, sexFromName } from "./name-sex";
 import { readEnv } from "./runtime-env";
 
 export type LunaBucket = { visits: number; made: number; read: number; opened: number; checkouts: number; sales: number; revenue: number };
@@ -65,10 +66,10 @@ export async function lunaPanel(days: number) {
     if (row.type === "visit") for (const b of buckets(row.day, row.source, row.campaign, row.ad)) b.visits += row.total;
   }
 
-  const groups = { box: new Map<string, Group>(), word: new Map<string, Group>(), age: new Map<string, Group>(), state: new Map<string, Group>() };
+  const groups = { box: new Map<string, Group>(), word: new Map<string, Group>(), age: new Map<string, Group>(), sex: new Map<string, Group>(), state: new Map<string, Group>() };
   const returning = { made: 0, checkouts: 0, sales: 0 };
   for (const row of maps.results) {
-    let record: { box?: number | null; picks?: number[]; birthDate?: string };
+    let record: { name?: string; box?: number | null; picks?: number[]; birthDate?: string };
     try { record = JSON.parse(row.record); } catch { continue; }
     const attribution = parse(row.attr), paid = row.paid > 0, order = row.orders > 0;
     const read = paid || order || Boolean(row.viewed || row.opened), opened = paid || order || Boolean(row.opened);
@@ -82,6 +83,7 @@ export async function lunaPanel(days: number) {
     if (typeof record.box === "number" && BOX_NAMES[record.box]) add(groups.box, BOX_NAMES[record.box]);
     for (const i of record.picks ?? []) if (WORDS[i]) add(groups.word, WORDS[i][0]);
     if (record.birthDate) { const age = ageAt(record.birthDate, row.at); add(groups.age, AGES.find(([max]) => age < max)![1]); }
+    add(groups.sex, sexFromName(record.name));
     if (row.geo) add(groups.state, row.geo === "EXT" ? "Fora do Brasil" : row.geo);
     if (row.old) { returning.made += 1; if (order) returning.checkouts += 1; if (paid) returning.sales += 1; }
   }
@@ -105,6 +107,7 @@ export async function lunaPanel(days: number) {
     refunds: { count: refunds?.total ?? 0, value: (refunds?.cents ?? 0) / 100 },
     byAd: rows(byAd).slice(0, 50), bySource: rows(bySource), byDay: rows(byDay).sort((a, b) => b.label.localeCompare(a.label)),
     boxes: list(groups.box), words: list(groups.word),
+    sexes: SEX_LABELS.map((label) => groups.sex.get(label)).filter((g): g is Group => Boolean(g)),
     ages: AGES.map(([, label]) => groups.age.get(label)).filter((g): g is Group => Boolean(g)), states: list(groups.state).slice(0, 12),
     products: [...products.values()].map((p) => ({ ...p, revenue: cents(p.revenue) })).sort((a, b) => b.revenue - a.revenue),
     meta: { pixel: Boolean(readEnv("META_PIXEL_ID")), capi: Boolean(readEnv("META_PIXEL_ID") && readEnv("META_CAPI_TOKEN")) },

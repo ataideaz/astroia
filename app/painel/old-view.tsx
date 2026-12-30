@@ -11,6 +11,7 @@ export type OldData = {
   bySource: Array<Bucket & { source: string }>;
   byCampaign: Array<Bucket & { campaign: string; source: string }>;
   byAd?: Array<Bucket & { ad: string; campaign: string }>;
+  bySex?: PeopleRow[];
   byAge?: PeopleRow[];
   byRecipient?: PeopleRow[];
   byRegionNow?: PeopleRow[];
@@ -105,7 +106,11 @@ export default function OldView({ data }: { data: OldData }) {
           <FunnelTable first="Anúncio" rows={data.byAd.map((r) => ({ ...r, label: r.ad, hint: r.campaign }))} />
         ) : <p className="pn-note">Aparece aqui quando os anúncios tiverem utm_content={"{{ad.name}}"} nos Parâmetros de URL.</p>}
 
-        <h2>Idade de quem faz o mapa</h2>
+        <h2>Homens e mulheres</h2>
+      <p className="pn-note">Estimativa pelo primeiro nome, só dos mapas feitos “para mim”.</p>
+      <PeopleTable first="Quem fez" rows={data.bySex} />
+
+      <h2>Idade de quem faz o mapa</h2>
         <p className="pn-note">Só mapas feitos “para mim” (a idade é de quem preencheu). ★ = faixa que mais faz mapa.</p>
         <PeopleTable first="Idade" rows={data.byAge} />
 

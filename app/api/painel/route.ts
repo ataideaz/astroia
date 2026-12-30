@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { cleanAttribution, dayInBrazil, normalizeName, sourceOf, type Attribution } from "../../../lib/attribution";
 import { LUNA_SINCE } from "../../../lib/site-events";
 import { lunaPanel } from "../../../lib/luna-panel";
+import { SEX_LABELS, sexFromName } from "../../../lib/name-sex";
 import { checkAdmin } from "../../../lib/admin-auth";
 import { readEnv } from "../../../lib/runtime-env";
 import { regionOf, ufFromLocation } from "../../../lib/br-geo";
@@ -107,6 +108,7 @@ export async function GET(request: Request) {
   const ageOrder = ["Menos de 18", "18 a 24", "25 a 34", "35 a 44", "45 a 54", "55 a 64", "65 ou mais"];
   const recipientNames: Record<string, string> = { self: "Para mim", partner: "Para o par", child: "Para filho(a)", other: "Para outra pessoa" };
   const byAge = new Map<string, People>();
+  const bySex = new Map<string, People>();
   const byRecipient = new Map<string, People>();
   const reports = await env.DB.prepare(
     `SELECT gr.request_json AS req, gr.created_at AS at, gr.geo AS geo,
@@ -124,12 +126,13 @@ export async function GET(request: Request) {
     b.maps += 1; if (r.orders > 0) b.checkouts += 1; if (r.paid > 0) b.sales += 1;
   };
   for (const r of reports.results) {
-    let req: { birthDate?: string; recipientType?: string } = {};
+    let req: { name?: string; birthDate?: string; recipientType?: string } = {};
     try { req = JSON.parse(r.req); } catch { continue; }
     if (r.geo) { add(byRegionNow, regionOf(r.geo), r); add(byStateNow, r.geo === "EXT" ? "Fora do Brasil" : r.geo, r); }
     add(byRegionBorn, regionOf(ufFromLocation(r.born)), r);
     const recipient = recipientNames[req.recipientType ?? "self"] ?? "Para outra pessoa";
     add(byRecipient, recipient, r);
+    if ((req.recipientType ?? "self") === "self") add(bySex, sexFromName(req.name), r);
     if ((req.recipientType ?? "self") !== "self" || !req.birthDate) continue;
     const birth = new Date(`${req.birthDate}T12:00:00Z`);
     const made = new Date(r.at);
@@ -179,6 +182,7 @@ export async function GET(request: Request) {
     bySource: [...bySource].map(([source, b]) => ({ source, ...round(b) })).sort((a, b) => b.revenue - a.revenue || b.visits - a.visits),
     byCampaign: [...byCampaign].map(([id, b]) => ({ campaign: id.split("|").slice(1).join("|"), ...round(b) })).sort((a, b) => b.revenue - a.revenue || b.visits - a.visits).slice(0, 50),
     byAd: [...byAd].map(([id, b]) => ({ ad: id.split("|").slice(1).join("|"), ...round(b) })).sort((a, b) => b.revenue - a.revenue || b.maps - a.maps || b.visits - a.visits).slice(0, 50),
+    bySex: SEX_LABELS.filter((label) => bySex.has(label)).map((label) => ({ label, ...bySex.get(label)! })),
     byAge: ageOrder.filter((label) => byAge.has(label)).map((label) => ({ label, ...byAge.get(label)! })),
     byRegionNow: [...byRegionNow].map(([label, b]) => ({ label, ...b })).sort((a, b) => b.maps - a.maps),
     byStateNow: [...byStateNow].map(([label, b]) => ({ label, ...b })).sort((a, b) => b.maps - a.maps).slice(0, 12),

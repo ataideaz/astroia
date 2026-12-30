@@ -9,7 +9,7 @@ export type LunaData = {
   days: number; totals: Bucket; screens: Array<{ label: string; total: number }>; withDuo: number;
   returning: { made: number; checkouts: number; sales: number }; invite: number;
   refunds: { count: number; value: number };
-  byAd: Row[]; bySource: Row[]; byDay: Row[]; boxes: Group[]; words: Group[]; ages: Group[]; states: Group[];
+  byAd: Row[]; bySource: Row[]; byDay: Row[]; boxes: Group[]; words: Group[]; ages: Group[]; sexes: Group[]; states: Group[];
   products: Array<{ items: string; orders: number; revenue: number }>;
   meta: { pixel: boolean; capi: boolean };
 };
@@ -128,6 +128,7 @@ export default function LunaView({ data, onInvite }: { data: LunaData; onInvite:
       <div className="pn-two">
         <section><h2>Tema que escolhem na caixa grátis</h2><Groups first="Tema" rows={data.boxes} /></section>
         <section><h2>Planetas que estouram</h2><Groups first="Palavra" rows={data.words} share={t.made} /></section>
+        <section><h2>Homens e mulheres</h2><Groups first="Quem fez" rows={data.sexes} /><p className="pn-empty">Estimativa pelo primeiro nome, só de quem chegou até o fim do jogo.</p></section>
         <section><h2>Idade</h2><Groups first="Idade" rows={data.ages} /></section>
         <section><h2>Estado de onde acessam</h2><Groups first="Estado" rows={data.states} /></section>
       </div>
