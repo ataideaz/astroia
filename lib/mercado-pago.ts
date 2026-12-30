@@ -321,6 +321,8 @@ type BrickFormData = {
   issuer_id?: unknown;
   payment_method_id?: unknown;
   installments?: unknown;
+  holder?: string;
+  deviceId?: string;
   payer?: {
     email?: unknown;
     first_name?: unknown;
@@ -338,7 +340,7 @@ const REJECTION_TEXT: Record<string, string> = {
   cc_rejected_call_for_authorize: "O banco pediu para você autorizar esta compra. Ligue para o banco ou use o Pix.",
   cc_rejected_card_disabled: "Este cartão está bloqueado para compras online. Ative no app do banco ou use o Pix.",
   cc_rejected_duplicated_payment: "Este pagamento já foi feito. Confira o seu mapa em instantes.",
-  cc_rejected_high_risk: "O pagamento foi recusado por segurança. Tente com o Pix, que é aprovado na hora.",
+  cc_rejected_high_risk: "O Mercado Pago não aprovou este cartão por segurança, e a compra não foi feita. Com o Pix, libera na hora.",
   cc_rejected_max_attempts: "Muitas tentativas com este cartão. Use outro cartão ou o Pix.",
 };
 
@@ -368,6 +370,11 @@ export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormD
   const docNumber = cleanText(formData.payer?.identification?.number, 20).replace(/\D/g, "");
   const items = order.offer_mode.split("+") as ProductId[];
   const siteUrl = getSiteUrl();
+  // Nome impresso no cartão: vai como nome de quem paga (o antifraude confere).
+  const holder = isPix ? [] : cleanText(formData.holder, 80).split(/\s+/).filter(Boolean);
+  const firstName = cleanText(formData.payer?.first_name, 60) || holder[0] || "";
+  const lastName = cleanText(formData.payer?.last_name, 60) || holder.slice(1).join(" ");
+  const deviceId = cleanText(formData.deviceId, 400);
 
   const body = {
     transaction_amount: order.amount_cents / 100,
@@ -380,8 +387,8 @@ export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormD
     }),
     payer: {
       email,
-      ...(cleanText(formData.payer?.first_name, 60) ? { first_name: cleanText(formData.payer?.first_name, 60) } : {}),
-      ...(cleanText(formData.payer?.last_name, 60) ? { last_name: cleanText(formData.payer?.last_name, 60) } : {}),
+      ...(firstName ? { first_name: firstName } : {}),
+      ...(lastName ? { last_name: lastName } : {}),
       ...(docType && docNumber ? { identification: { type: docType, number: docNumber } } : {}),
     },
     external_reference: orderId,
@@ -401,6 +408,7 @@ export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormD
     headers: {
       Authorization: `Bearer ${getAccessToken()}`,
       "Content-Type": "application/json",
+      ...(/^[\w.:+/=-]{8,400}$/.test(deviceId) ? { "X-meli-session-id": deviceId } : {}),
       // Mesmo cartão (token) ou mesmo Pix do mesmo pedido: nunca cobra duas vezes.
       "X-Idempotency-Key": `${orderId}:${isPix ? `pix${Math.floor(Date.now() / 1800000)}` : cardToken.slice(-40)}`,
     },

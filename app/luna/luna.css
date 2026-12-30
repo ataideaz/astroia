@@ -203,3 +203,5 @@ html{scroll-behavior:auto}
 .read .kb button,.read .kb a{background:#ffd6de;color:var(--ink);text-align:center}.read:not(.tale) .ask{background:#ffe6ec;border-radius:18px;padding:14px}
 .wk{display:grid;gap:9px}.wk button{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;min-height:52px;padding:8px 12px;border-radius:16px;background:#fff;border:2px solid #f0cfa0;text-align:left;font-size:15px;line-height:1.3}.wk b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffe9c9}.wk .on{background:#c9f7ea;border-color:#2fc9a8}.wk .on b{background:#2fc9a8}
 @media(prefers-reduced-motion:reduce){.sc:has(canvas)::after{display:none}}
+.dp-refused{display:grid;gap:12px;text-align:center;background:#ffe3ec;border-radius:14px;padding:14px}.dp-refused p{margin:0;font-weight:800;color:#8f1441}.dp-badges{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}
+.dp-brick input{text-align:left}

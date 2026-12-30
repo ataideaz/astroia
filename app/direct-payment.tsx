@@ -11,7 +11,7 @@ type MercadoPagoSdk = new (publicKey: string, options?: { locale?: string }) => 
   bricks: () => { create: (type: string, containerId: string, settings: unknown) => Promise<BrickController> };
 };
 declare global {
-  interface Window { MercadoPago?: MercadoPagoSdk }
+  interface Window { MercadoPago?: MercadoPagoSdk; MP_DEVICE_SESSION_ID?: string }
 }
 
 let sdkPromise: Promise<void> | null = null;
@@ -30,6 +30,15 @@ function loadSdk() {
   return sdkPromise;
 }
 
+/** Identificação do aparelho, recomendada pelo Mercado Pago contra recusas por segurança. */
+function loadDeviceId() {
+  if (window.MP_DEVICE_SESSION_ID || document.getElementById("mp-device")) return;
+  const script = document.createElement("script");
+  script.id = "mp-device"; script.src = "https://www.mercadopago.com/v2/security.js"; script.async = true;
+  script.setAttribute("view", "checkout");
+  document.head.appendChild(script);
+}
+
 export type PixInfo = { code: string; image: string; url: string };
 
 type Props = {
@@ -45,9 +54,20 @@ type Props = {
   autoPix?: boolean;
   /** Pix que já veio pronto junto com o pedido (mostra o QR Code na hora). */
   initialPix?: PixInfo | null;
+  /** Formulário claro (página da Luna). */
+  light?: boolean;
 };
 
-export function DirectPayment({ publicKey, amount, email, orderId, reportToken, onApproved, onPix, onFallback, autoPix, initialPix }: Props) {
+const DARK = {
+  baseColor: "#f0d69d", baseColorFirstVariant: "#e4bc72", baseColorSecondVariant: "#c9a6ff", buttonTextColor: "#1a1530",
+  formBackgroundColor: "#17132f", inputBackgroundColor: "#211b40", textPrimaryColor: "#f4f0ff", textSecondaryColor: "#c7bfe6", outlinePrimaryColor: "#5a4d99",
+};
+const LIGHT = {
+  baseColor: "#b81f56", baseColorFirstVariant: "#9a1546", baseColorSecondVariant: "#7f103a", buttonTextColor: "#ffffff",
+  formBackgroundColor: "#ffffff", inputBackgroundColor: "#ffffff", textPrimaryColor: "#3a0a32", textSecondaryColor: "#6b4a63", outlinePrimaryColor: "#f3c6d8",
+};
+
+export function DirectPayment({ publicKey, amount, email, orderId, reportToken, onApproved, onPix, onFallback, autoPix, initialPix, light }: Props) {
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -81,7 +101,7 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
         setPix(result.pix); callbacks.current.onPix(result.pix);
       } catch {
         if (cancelled) return;
-        setMessage("Não deu para gerar o Pix agora. Escolha a forma de pagamento abaixo.");
+        setMessage("Não deu para gerar o Pix agora. Tente de novo ou pague com cartão.");
         setView("brick");
       }
     })();
@@ -94,27 +114,20 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
     setReady(false);
     (async () => {
       try {
+        loadDeviceId();
         await loadSdk();
         if (cancelled || !window.MercadoPago) return;
         const mp = new window.MercadoPago(publicKey, { locale: "pt-BR" });
-        const brick = await mp.bricks().create("payment", containerId, {
+        const brick = await mp.bricks().create("cardPayment", containerId, {
           initialization: { amount, payer: { email } },
           customization: {
             visual: {
               hideFormTitle: true,
               style: {
-                theme: "dark",
-                // Cores e tamanhos do AstroIA: letras maiores e botão dourado.
+                theme: light ? "default" : "dark",
+                // Cores e tamanhos do AstroIA, com letras maiores.
                 customVariables: {
-                  baseColor: "#f0d69d",
-                  baseColorFirstVariant: "#e4bc72",
-                  baseColorSecondVariant: "#c9a6ff",
-                  buttonTextColor: "#1a1530",
-                  formBackgroundColor: "#17132f",
-                  inputBackgroundColor: "#211b40",
-                  textPrimaryColor: "#f4f0ff",
-                  textSecondaryColor: "#c7bfe6",
-                  outlinePrimaryColor: "#5a4d99",
+                  ...(light ? LIGHT : DARK),
                   fontSizeSmall: "15px",
                   fontSizeMedium: "17px",
                   fontSizeLarge: "19px",
@@ -126,7 +139,8 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
                 },
               },
             },
-            paymentMethods: { bankTransfer: "all", creditCard: "all", debitCard: "all", maxInstallments: 1 },
+            // Só cartão, em 1 vez: o Pix tem botão próprio.
+            paymentMethods: { minInstallments: 1, maxInstallments: 1 },
           },
           callbacks: {
             onReady: () => { if (!cancelled) setReady(true); },
@@ -134,8 +148,10 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
               console.warn("Mercado Pago Brick", error);
               if (error?.type === "critical" && !cancelled) setFailed(true);
             },
-            onSubmit: async ({ formData }: { formData: unknown }) => {
+            onSubmit: async (data: Record<string, unknown>, extra?: { cardholderName?: string }) => {
               setMessage("");
+              // Nome do cartão e identificação do aparelho ajudam o antifraude a aprovar compras verdadeiras.
+              const formData = { ...data, holder: extra?.cardholderName, deviceId: window.MP_DEVICE_SESSION_ID };
               try {
                 const response = await fetch("/api/pay", {
                   method: "POST",
@@ -170,7 +186,7 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
       try { controller.current?.unmount(); } catch { /* já desmontado */ }
       controller.current = null;
     };
-  }, [publicKey, amount, email, orderId, reportToken, containerId, pix, view]);
+  }, [publicKey, amount, email, orderId, reportToken, containerId, pix, view, light]);
 
   useEffect(() => {
     if (view !== "pix" && !pix?.code) return;
@@ -254,18 +270,24 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
       <div className="dp-trust">
         <span className="dp-trust-icon" aria-hidden="true">🔒</span>
         <div>
-          <strong>Pagamento 100% seguro pelo Mercado Pago</strong>
-          <small>Os dados do cartão vão direto para o Mercado Pago, não passam pelo AstroIA. Pix aprovado em segundos.</small>
+          <strong>{amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em 1 vez, pelo Mercado Pago</strong>
+          <small>O número e o código do cartão vão direto para o Mercado Pago. O AstroIA não vê nem guarda.</small>
         </div>
       </div>
       {!ready ? <p className="dp-loading">Carregando pagamento seguro…</p> : null}
-      {message ? <p className="checkout-payment-message" role="alert">{message}</p> : null}
+      {message ? (
+        <div className="dp-refused" role="alert">
+          <p className="checkout-payment-message">{message}</p>
+          <button className="checkout-primary" onClick={() => { setMessage(""); setView("pix"); }} type="button">Pagar com Pix</button>
+        </div>
+      ) : null}
       <div className="dp-brick" id={containerId} key={containerId} />
       <ul className="dp-badges" aria-label="Garantias">
         <li><span aria-hidden="true">✓</span> Sem login e sem criar conta</li>
         <li><span aria-hidden="true">✓</span> Liberado na hora</li>
         <li><span aria-hidden="true">✓</span> Garantia de 7 dias</li>
       </ul>
+      {message ? null : <button className="dp-alt" onClick={() => setView("pix")} type="button">Prefiro pagar com Pix</button>}
       <button className="dp-alt" onClick={onFallback} type="button">Prefiro pagar pelo site do Mercado Pago</button>
     </div>
   );

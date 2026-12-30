@@ -174,6 +174,7 @@ export default function LunaClient() {
           <>
             {error ? <p className="bad" role="alert">{error}</p> : null}
             <DirectPayment
+              light
               key={order.orderId}
               publicKey={order.publicKey} amount={order.amount} email={order.email} orderId={order.orderId}
               reportToken={game.current?.token() ?? ""} autoPix={!order.card} initialPix={order.pix}
