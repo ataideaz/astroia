@@ -4,6 +4,8 @@ import { BOND, DATES, LOVE, PAIRCARDS, PHASE, PLEASE, SEEN, SEND, WEEK, XRAY } f
 import { ANSWER, BOX_MORE, MONTH_MORE, SIGNAL } from "./luna-more";
 import { COUPLE_IDEAS, FLIP, JUPITER_IN, MARS_IN, MONTH_THEME, MONTH_THEME_2, MOON_IN, PAIR_ALT, PHASE_ALT, PLEASE_ALT, SEEN_ALT, VENUS_IN, WEEK_ALT, WORD_DEEP, XRAY_TIPS } from "./luna-pool";
 import { COUPLE_DAY, THEME_DAY, THEME_MORE, THEME_TIP, WORD_MORE } from "./luna-theme";
+import { CHAPTER as CHAPTER_1, PEAK, type Chapter } from "./luna-chapter";
+import { CHAPTER_2 } from "./luna-chapter-more";
 import { BOX_AREA, BOX_SIGN, BOX_THEME, WORD_LINE } from "./luna-boxes";
 import { AREA_MORE, MEET, NEST, PLANET, RULERS, RULER_LINE, SPARK, VAR } from "./luna-person";
 import { meetings, natalSky, touch, type Meet, type Sky } from "./luna-sky";
@@ -26,6 +28,8 @@ const BOXES: Array<[string, number, string]> = [
   ["Estudos", 2, "é quando a sua cabeça mais aprende"],
   ["Sorte", 4, "é quando a vida fica mais leve para você"],
 ];
+/** "o mês do dinheiro": o tema com o artigo certo, para títulos e oferta. */
+const BOX_OF = ["do amor", "do dinheiro", "da carreira", "dos projetos", "da família", "da virada", "do bem-estar", "das viagens", "dos estudos", "da sorte"];
 export const BOX_COUNT = BOXES.length;
 export const BOX_NAMES = BOXES.map((box) => box[0]);
 
@@ -175,14 +179,34 @@ function boxReading(record: LunaPerson, index: number, sky = natalSky(record.bir
   const lines = [WORD_LINE[pick], ...WORD_MORE[pick]];
   const line = lines[(hash(`${seed}|word${pick}`) + before) % lines.length].replaceAll("{t}", theme).replaceAll("{T}", upper(theme));
   const ask = (kind: string, options: Array<[string, string]>) => `<div class="qa" data-q="${kind}" data-o="${esc(JSON.stringify(options))}"></div>`;
+  // Grátis: a frase certeira e o motivo do mês. O resto do retrato vem no completo.
+  const intro = `<h3>${upper(own(ruler))} em ${SIG[sky.sign[ruler]][0]}</h3><p class="lead">${RULER_LINE[index][sky.sign[ruler]]}</p>${ruler === 1 && sky.moonMaybe ? "<small>A Lua trocou de signo no dia em que você nasceu. Sem a hora, esse é o mais provável.</small>" : ""}<h3>Por que ${MONTHS[year.best].toLowerCase()}?</h3><p class="dsky">${year.why}</p>`;
   return {
-    bars: year.bars, best: year.best,
-    html: `<h3>${upper(own(ruler))} em ${SIG[sky.sign[ruler]][0]}</h3><p class="lead">${RULER_LINE[index][sky.sign[ruler]]}</p>${ruler === 1 && sky.moonMaybe ? "<small>A Lua trocou de signo no dia em que você nasceu. Sem a hora, esse é o mais provável.</small>" : ""}<h3>Por que ${MONTHS[year.best].toLowerCase()}?</h3><p class="dsky">${year.why}</p><h3>O seu lado ${SIG[sky.sign[side]][0]}, que vem ${side === 1 ? "da" : "do"} ${PLANET[side][0]}</h3><p>${BOX_SIGN[index][sky.sign[side]]}</p><h3>${WORDS[pick][0]}, a palavra que você estourou</h3><p>${line}</p><h3>O sinal de que começou</h3><p>${one([...v.cue, ...more.cue], "cue")}</p>${ask("sig", SIGNAL[shuffled(seed, "sig", index)])}<div class="ask"><p><b>A Luna quer saber:</b> ${one([...v.ask, ...more.ask], "ask")}</p>${ask("ask", ANSWER[shuffled(seed, "ans", index)])}</div>`,
+    bars: year.bars, best: year.best, intro, side: SIG[sky.sign[side]][0],
+    html: `${intro}<h3>O seu lado ${SIG[sky.sign[side]][0]}, que vem ${side === 1 ? "da" : "do"} ${PLANET[side][0]}</h3><p>${BOX_SIGN[index][sky.sign[side]]}</p><h3>${WORDS[pick][0]}, a palavra que você estourou</h3><p>${line}</p><h3>O sinal de que começou</h3><p>${one([...v.cue, ...more.cue], "cue")}</p>${ask("sig", SIGNAL[shuffled(seed, "sig", index)])}<div class="ask"><p><b>A Luna quer saber:</b> ${one([...v.ask, ...more.ask], "ask")}</p>${ask("ask", ANSWER[shuffled(seed, "ans", index)])}</div>`,
   };
 }
 
 /** Cartões que viram. O título também muda a cada caixa e a cada mês. */
 const doAvoid = (label: string[], yes: string, no: string) => `<div class="yn"><p><b>${label[0]}</b><br>${yes}</p><p><b>${label[1]}</b><br>${no}</p></div>`;
+
+/** As duas partes dos textos do capítulo, juntas. */
+const CHAPTER: Chapter[] = CHAPTER_1.map((one, i) => {
+  const two = CHAPTER_2[i];
+  return { start: [...one.start, ...two.start], grow: [...one.grow, ...two.grow], reap: [...one.reap, ...two.reap], calm: [...one.calm, ...two.calm], weeks: one.weeks.map((pool, k) => [...pool, ...two.weeks[k]]), days: [...one.days, ...two.days] };
+});
+
+/** Começo de uma frase paga, cortada bem antes da resposta. */
+const taste = (text: string) => { const words = text.split(" "); return `${words.slice(0, Math.min(4, Math.max(2, Math.floor(words.length / 2)))).join(" ").replace(/[,.:;]$/, "")}...`; };
+
+/** O que ainda está fechado no tema grátis: números reais e começos de frase. Só isso vai para o navegador. */
+function hookOf(record: LunaRecord, index: number) {
+  const box = boxesOf(record).boxes[index], best = MONTHS.indexOf(box.month);
+  return {
+    days: box.keyDays.length, here: box.keyDays.filter((m) => m === best).length, side: box.side,
+    more: THEME_MORE[index].map(([title], k) => [title, taste(box.more[k])]),
+  };
+}
 
 /** Parte grátis: signo, virada e só o nome do mês da caixa escolhida. */
 export function lunaFree(record: LunaRecord) {
@@ -192,17 +216,17 @@ export function lunaFree(record: LunaRecord) {
   return {
     name: record.name, sign, cusp: cuspOf(record.birthDate), picks: record.picks, card: record.card,
     box: record.box, boxMonth: read ? MONTHS[read.best] : null, boxText: box ? box[2] : null,
-    boxRead: read && { bars: read.bars, html: read.html },
+    // A força dos outros meses é do completo: aqui só o mês dela vem aceso.
+    boxRead: read && { bars: MONTHS.map((_, m) => (m === read.best ? 100 : 0)), html: read.intro },
+    hook: record.box === null ? null : hookOf(record, record.box),
     shut: record.box === null ? [] : THEME_MORE[record.box].map((x) => x[0]),
     moons: MOON.length,
   };
 }
 
-/** Parte paga: só chamar quando o pagamento estiver confirmado. */
-export function lunaFull(record: LunaPerson) {
+/** As 10 caixas completas, com o sorteio de textos que segue para os meses. */
+function boxesOf(record: LunaPerson) {
   const s = signOf(record.birthDate), sky = natalSky(record.birthDate);
-  const area = (z: number) => AREA[(z - s + 12) % 12];
-
   const seed = seedOf(record), draw = drawer(seed);
   // Cada encontro aparece numa caixa só, para as listas não se repetirem.
   const used = new Set<string>(), idOf = (x: Meet) => `${x.who}${x.natal}${x.month}-${x.day}`;
@@ -212,14 +236,33 @@ export function lunaFull(record: LunaPerson) {
     const touches = meetings(sky, POINTS[i]);
     const strong = touches.filter((x) => !used.has(idOf(x))).sort((a, b) => b.power * (b.natal === POINTS[i][0] ? 1.5 : 1) - a.power * (a.natal === POINTS[i][0] ? 1.5 : 1)).slice(0, 4);
     strong.forEach((x) => used.add(idOf(x)));
-    const top = strong[0];
+    const top = strong[0], chapter = CHAPTER[i];
+    const extra = THEME_MORE[i].map(([, options], k) => draw([...options, ...(k ? more.two : more.one)], `more${i}-${k}`));
+    // Os 3 meses mais fortes em ordem de calendário: começar, crescer e colher. O mais baixo é o de ir com calma.
+    const rank = read.bars.map((_, m) => m).sort((a, b) => read.bars[b] - read.bars[a] || a - b);
+    const peaks = rank.slice(0, 3).sort((a, b) => a - b), calm = rank[11], best = MONTHS[read.best].toLowerCase(), last = new Date(Date.UTC(2027, read.best + 1, 0)).getUTCDate();
+    const roles: Array<[string, string[]]> = [[PEAK[i][0], chapter.start], [PEAK[i][1], chapter.grow], [PEAK[i][2], chapter.reap]];
+    // O dia que mais pesa em cada mês forte, sem repetir os que já estão na lista.
+    const skyOf = (m: number) => { const x = touches.filter((t) => t.month === m && !strong.includes(t)).sort((a, b) => b.power - a.power)[0]; return x ? ` <span class="dsky">Dia ${x.day}: ${skyText(x).replace(/^O /, "o ")}.</span>` : ""; };
+    const path = `<h3>Os 3 meses fortes ${BOX_OF[i]}</h3><div class="pk">${peaks.map((m, k) => `<p><b>${MONTHS[m]}, ${roles[k][0]}</b>${draw(roles[k][1], `peak${i}-${k}`)}${skyOf(m)}</p>`).join("")}</div><h3>${MONTHS[calm]}, o mês de ir com calma</h3><p>${draw(chapter.calm, `calm${i}`)}</p>`;
+    const plan = `<h3>O seu plano para ${best}</h3><ol class="pl4">${chapter.weeks.map((pool, k) => `<li><b>${k * 7 + 1} a ${k < 3 ? k * 7 + 7 : last}/${read.best + 1}</b><span>${draw(pool, `week${i}-${k}`)}</span></li>`).join("")}</ol>`;
+    const days = chapter.days.map((text) => [hash(`${seed}|day${i}|${text}`), text] as const).sort((a, b) => a[0] - b[0]).slice(0, 7).map((x) => x[1]);
+    const challenge = `<h3>Desafio de 7 dias ${BOX_OF[i]}</h3><p class="dn"></p><div class="wk ds">${days.map((text, k) => `<button type="button" data-d="${k}"><b>${k + 1}</b><span>${text}</span></button>`).join("")}</div>`;
     return {
+      side: read.side, more: extra, keyDays: [...new Map(strong.map((x) => [`${x.day}/${x.month}`, x.month])).values()],
       name, text, month: MONTHS[read.best], read: { bars: read.bars, html: read.html },
       // Dias da pessoa em cada mês, para o gráfico.
       dates: MONTHS.map((_, m) => [...new Set(touches.filter((x) => x.month === m).map((x) => x.day))].sort((a, b) => a - b)),
-      html: `<h3>Os seus dias em 2027</h3>${skyList([...strong].sort(byDate))}${top ? `<p class="ask"><b>Marque ${top.day}/${top.month + 1}:</b> ${draw([...THEME_DAY[i], ...more.day], `day${i}`)}.</p>` : ""}<p class="dsky">O Sol passa por essa área de <b>${between(when.from, when.to)}</b>.${i === 0 ? ` Vênus passa por ali de <b>${venusIn(z)}</b>.` : ""}</p><h3>O que acontece</h3><p>${draw([...v.what, ...more.what], `what${i}`)}</p>${THEME_MORE[i].map(([title, options], k) => `<h3>${title}</h3><p>${draw([...options, ...(k ? more.two : more.one)], `more${i}-${k}`)}</p>`).join("")}${doAvoid(FLIP[i], draw([...v.yes, ...more.yes], `yes${i}`), draw([...v.no, ...more.no], `no${i}`))}`,
+      html: `<h3>Os seus dias em 2027</h3>${skyList([...strong].sort(byDate))}${top ? `<p class="ask"><b>Marque ${top.day}/${top.month + 1}:</b> ${draw([...THEME_DAY[i], ...more.day], `day${i}`)}.</p>` : ""}<p class="dsky">O Sol passa por essa área de <b>${between(when.from, when.to)}</b>.${i === 0 ? ` Vênus passa por ali de <b>${venusIn(z)}</b>.` : ""}</p><h3>O que acontece</h3><p>${draw([...v.what, ...more.what], `what${i}`)}</p>${THEME_MORE[i].map(([title], k) => `<h3>${title}</h3><p>${extra[k]}</p>`).join("")}${path}${plan}${doAvoid(FLIP[i], draw([...v.yes, ...more.yes], `yes${i}`), draw([...v.no, ...more.no], `no${i}`))}${challenge}`,
     };
   });
+  return { s, sky, seed, draw, years, boxes };
+}
+
+/** Parte paga: só chamar quando o pagamento estiver confirmado. */
+export function lunaFull(record: LunaPerson) {
+  const { s, sky, seed, draw, years, boxes } = boxesOf(record);
+  const area = (z: number) => AREA[(z - s + 12) % 12];
   const rankOf = (i: number, m: number) => years[i].bars.filter((v, k) => v > years[i].bars[m] || (v === years[i].bars[m] && k < m)).length;
 
   const all = meetings(sky, [0, 1, 2, 3, 4, 5]);
