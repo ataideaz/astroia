@@ -3,11 +3,12 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import LunaView, { type LunaData } from "./luna-view";
 import OldView, { type OldData } from "./old-view";
+import PresenteView, { type GiftData } from "./presente-view";
 import TestPass from "./test-pass";
 import { PAY, RECIPIENT, STATUS, TestButton, downloadCsv, items, money, when, type People } from "./parts";
 
 const KEY = "astroia-painel-key";
-type Phase = "luna" | "antigo";
+type Phase = "luna" | "presente" | "antigo";
 type Tab = "resumo" | "vendas" | "mapas" | "emails" | "testes";
 type Only = "todos" | "convidar" | "luna";
 
@@ -110,6 +111,7 @@ export default function PainelClient() {
   const [days, setDays] = useState(7);
   const [data, setData] = useState<LunaData | null>(null);
   const [old, setOld] = useState<OldData | null>(null);
+  const [gift, setGift] = useState<GiftData | null>(null);
   const [phase, setPhase] = useState<Phase>("luna");
   const [only, setOnly] = useState<Only>("todos");
   const [error, setError] = useState("");
@@ -121,9 +123,10 @@ export default function PainelClient() {
   const load = useCallback(async (secret: string, period: number, view: Phase) => {
     setLoading(true); setError("");
     try {
-      const response = await fetch(`/api/painel?dias=${period}${view === "antigo" ? "&fase=antiga" : ""}`, { headers: { "x-admin-key": secret }, cache: "no-store" });
+      const response = await fetch(view === "presente" ? `/api/painel/presente?dias=${period}` : `/api/painel?dias=${period}${view === "antigo" ? "&fase=antiga" : ""}`, { headers: { "x-admin-key": secret }, cache: "no-store" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Não foi possível carregar.");
+      if (view === "presente") { setGift(payload as GiftData); return; }
       if (view === "antigo") setOld(payload as OldData); else setData(payload as LunaData);
       try { window.localStorage.setItem(KEY, secret); } catch { /* sem armazenamento */ }
       const peopleResponse = await fetch(`/api/painel/pessoas?dias=${period}${view === "antigo" ? "&fase=antiga" : ""}`, { headers: { "x-admin-key": secret }, cache: "no-store" });
@@ -158,7 +161,7 @@ export default function PainelClient() {
 
   function submit(event: FormEvent) { event.preventDefault(); if (key) void load(key, days, phase); }
   function period(value: number) { setDays(value); if (key) void load(key, value, phase); }
-  function logout() { try { window.localStorage.removeItem(KEY); } catch { /* ignora */ } setKey(""); setData(null); setOld(null); setPeople(null); setPhase("luna"); }
+  function logout() { try { window.localStorage.removeItem(KEY); } catch { /* ignora */ } setKey(""); setData(null); setOld(null); setGift(null); setPeople(null); setPhase("luna"); }
   function change(view: Phase) { if (view === phase) return; setPhase(view); setTab("resumo"); setSearch(""); setPeople(null); void load(key, days, view); }
 
   const count = (n?: number) => (n === undefined ? "" : ` (${n})`);
@@ -184,10 +187,11 @@ export default function PainelClient() {
         <>
           <div className="pn-phases">
             <button aria-pressed={phase === "luna"} className={phase === "luna" ? "on" : ""} onClick={() => change("luna")} type="button"><b>Luna 2027</b><small>desde 29/12/2026</small></button>
+            <button aria-pressed={phase === "presente"} className={phase === "presente" ? "on" : ""} onClick={() => change("presente")} type="button"><b>Presente de casal</b><small>meuastroia.com.br/presente</small></button>
             <button aria-pressed={phase === "antigo"} className={phase === "antigo" ? "on" : ""} onClick={() => change("antigo")} type="button"><b>AstroIA antigo</b><small>arquivo dos mapas astrais</small></button>
           </div>
 
-          {phase === "luna" ? (
+          {phase !== "antigo" ? (
             <div className="pn-periods">
               {[1, 7, 30, 90].map((d) => (
                 <button aria-pressed={days === d} className={days === d ? "on" : ""} key={d} onClick={() => period(d)} type="button">{d === 1 ? "Hoje" : `${d} dias`}</button>
@@ -196,6 +200,7 @@ export default function PainelClient() {
             </div>
           ) : <p className="pn-note">Tudo o que foi feito antes da Luna fica guardado aqui, inteiro. Nada foi apagado, e os links dos mapas antigos continuam abrindo.</p>}
 
+          {phase === "presente" ? (gift ? <PresenteView data={gift} onMarkTest={(id) => markTest("order", id)} /> : <p className="pn-empty">Carregando…</p>) : <>
           <div className="pn-tabs" role="tablist">
             {tabs.map(([id, label]) => (
               <button aria-selected={tab === id} className={tab === id ? "on" : ""} key={id} onClick={() => { setTab(id); setSearch(""); }} role="tab" type="button">{label}</button>
@@ -214,6 +219,7 @@ export default function PainelClient() {
             <PeopleView only={only} onMarkTest={markTest} people={people} phase={phase} search={search} setOnly={setOnly} setSearch={setSearch} tab={tab} />
           ) : phase === "luna" ? <LunaView data={data} onInvite={() => { setOnly("convidar"); setSearch(""); setTab("emails"); }} />
             : old ? <OldView data={old} /> : <p className="pn-empty">Carregando…</p>}
+          </>}
           {error ? <p className="pn-error">{error}</p> : null}
         </>
       )}

@@ -16,6 +16,7 @@ export default function TermsPage() {
   const name = price(productPrice("name"));
   const luna = price(productPrice("luna"));
   const duo = price(productPrice("duo"));
+  const gift = price(productPrice("gift"));
 
   return (
     <main className="legal-page">
@@ -28,7 +29,7 @@ export default function TermsPage() {
       </header>
 
       <section className="legal-hero shell">
-        <span className="section-kicker">Última atualização: 29/12/2026</span>
+        <span className="section-kicker">Última atualização: 31/12/2026</span>
         <h1>Termos de Uso</h1>
         <p>
           As regras do AstroIA em linguagem simples: o que você recebe, como
@@ -67,6 +68,7 @@ export default function TermsPage() {
               <li><strong>Começo com a Luna:</strong> grátis (sua carta do signo e uma das 10 caixas de 2027).</li>
               <li><strong>Seu 2027 completo:</strong> {luna}, pagamento único.</li>
               <li><strong>Nós dois:</strong> + {duo}, junto com o 2027 completo ou depois dele. Permite trocar a outra pessoa até 3 vezes.</li>
+              <li><strong>Presente de casal:</strong> criar e ver a prévia é grátis. Para entregar, {gift}, pagamento único. O link fica no ar por 30 dias, contados a partir do pagamento. Depois, o presente é apagado.</li>
               <li><strong>Prévia do mapa astral:</strong> grátis, sem cadastro.</li>
               <li><strong>Mapa astral completo:</strong> {map}, pagamento único.</li>
               <li><strong>Compatibilidade do casal:</strong> + {compat}, junto com o mapa completo ou depois dele.</li>

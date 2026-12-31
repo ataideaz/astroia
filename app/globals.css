@@ -7815,7 +7815,7 @@ body.has-buy-bar { padding-bottom: 96px; }
 .hero-couple .cp-sample-more { display: none; }
 
 /* Painel na fase da Luna */
-.pn-phases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.pn-phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .pn-phases button { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); color: inherit; text-align: left; cursor: pointer; font: 14px var(--font-ui); }
 .pn-phases button.on { border-color: var(--gold-light); background: rgba(240,214,157,.14); }
 .pn-phases small { font-size: 12px; color: rgba(236,232,255,.65); }

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { checkAdmin } from "../../../../lib/admin-auth";
 import { cleanAttribution, dayInBrazil, sourceOf } from "../../../../lib/attribution";
 import { LUNA_SINCE } from "../../../../lib/site-events";
+import { payStep } from "../../../../lib/pay-step";
 import { BOX_NAMES } from "../../../../lib/luna";
 export const dynamic = "force-dynamic";
 
@@ -28,19 +29,10 @@ function source(json: string | null, nested = false) {
 }
 
 /** Onde parou o último pedido da pessoa. Sai do que o Mercado Pago respondeu. */
-function payStep(raw: string | null): { step: string; at: number; items: string } | null {
+function lastStep(raw: string | null): { step: string; at: number; items: string } | null {
   if (!raw) return null;
   const o = JSON.parse(raw) as { status: string; provider: string | null; paid_id: number; at: number; items: string };
-  const s = o.paid_id ? o.provider || o.status : o.provider;
-  // O Pix vale 24 horas (até 31/12/2026 valia 30 minutos); a folga cobre o aviso do Mercado Pago que chega depois.
-  const life = o.at > Date.parse("2026-12-31T12:00:00Z") ? 24 * 3600000 : 30 * 60000;
-  const step = s === "pending" ? (Date.now() - o.at > life + 60000 ? "pix_expired" : "pix_open")
-    : s === "cancelled" || s === "expired" ? "pix_expired"
-    : s === "rejected" ? "card_refused"
-    : s === "in_process" || s === "in_mediation" || s === "authorized" ? "reviewing"
-    : s === "refunded" || s === "charged_back" ? "refunded"
-    : s === "pix_error" || s === "card_error" ? s : "form";
-  return { step, at: o.at, items: o.items };
+  return { step: payStep(o.status, o.provider, Boolean(o.paid_id), o.at), at: o.at, items: o.items };
 }
 
 export async function GET(request: Request) {
@@ -54,7 +46,7 @@ export async function GET(request: Request) {
   const from = old ? LAUNCH : Math.max(LUNA_SINCE, Date.parse(`${fromDay}T03:00:00Z`));
   const ofPhase = old ? "COALESCE(json_extract(gr.analysis_json, '$.kind'), '') <> 'luna'" : "json_extract(gr.analysis_json, '$.kind') = 'luna'";
   const otherPhase = old ? "json_extract(g.analysis_json, '$.kind') = 'luna'" : "COALESCE(json_extract(g.analysis_json, '$.kind'), '') <> 'luna'";
-  const salePhase = old ? "(po.offer_mode NOT LIKE '%luna%' AND po.offer_mode NOT LIKE '%duo%')" : "(po.offer_mode LIKE '%luna%' OR po.offer_mode LIKE '%duo%')";
+  const salePhase = old ? "(po.offer_mode NOT LIKE '%luna%' AND po.offer_mode NOT LIKE '%duo%' AND po.offer_mode <> 'gift')" : "(po.offer_mode LIKE '%luna%' OR po.offer_mode LIKE '%duo%')";
 
   const sales = await env.DB.prepare(
     `SELECT po.id, po.customer_email, po.person_name, po.offer_mode, po.amount_cents, po.status,
@@ -113,7 +105,7 @@ export async function GET(request: Request) {
       const items = new Set((m.bought || "").split("|").flatMap((part) => { try { return JSON.parse(part) as string[]; } catch { return []; } }));
       return {
         id: m.id, at: m.at, name: m.name, email: m.email || null, consent: m.consent === 1, recipient: m.recipient || "self",
-        source: source(m.attr), ...campaignOf(m.attr), bought: [...items].join("+"), checkout: m.checkouts > 0, pay: payStep(m.last_order), box: m.box === null ? null : BOX_NAMES[m.box] ?? null, otherPhase: Boolean(m.other_phase), viewed: Boolean(m.viewed), opened: Boolean(m.opened), exited: Boolean(m.exited),
+        source: source(m.attr), ...campaignOf(m.attr), bought: [...items].join("+"), checkout: m.checkouts > 0, pay: lastStep(m.last_order), box: m.box === null ? null : BOX_NAMES[m.box] ?? null, otherPhase: Boolean(m.other_phase), viewed: Boolean(m.viewed), opened: Boolean(m.opened), exited: Boolean(m.exited),
       };
     }),
     leads: leads.results.map((l) => ({ email: l.email, at: l.at, luna: l.luna_at !== null, old: Boolean(l.old), last: Math.max(l.at, l.luna_at ?? 0), recent: Math.max(l.at, l.luna_at ?? 0) >= Date.parse(`${fromDay}T03:00:00Z`) })),

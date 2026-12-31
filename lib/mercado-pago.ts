@@ -82,8 +82,8 @@ export async function createPaymentPreference(input: {
   customerEmail?: unknown;
   personName?: unknown;
   reportToken?: string;
-  /** Nome do link privado na volta do pagamento: "report" (mapa) ou "luna". */
-  linkName?: "report" | "luna";
+  /** Nome do link privado na volta do pagamento: "report" (mapa), "luna" ou "gift" (página do presente). */
+  linkName?: "report" | "luna" | "gift";
   exit?: boolean;
 }) {
   if (!input.items.length) throw new Error("Escolha o que deseja comprar.");
@@ -113,7 +113,7 @@ export async function createPaymentPreference(input: {
     .run();
 
   const siteUrl = getSiteUrl();
-  const returnUrl = `${siteUrl}/#${input.linkName ?? "report"}=${encodeURIComponent(input.reportToken || "")}&payment=success`;
+  const returnUrl = `${siteUrl}/${input.linkName === "gift" ? "presente" : ""}#${input.linkName ?? "report"}=${encodeURIComponent(input.reportToken || "")}&payment=success`;
   const response = await mercadoPagoFetch("/checkout/preferences", {
     method: "POST",
     headers: { "X-Idempotency-Key": orderId },

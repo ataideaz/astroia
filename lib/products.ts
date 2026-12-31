@@ -2,7 +2,7 @@
 // Se um preço mudar aqui (ou na variável de ambiente), muda no site inteiro.
 import { asaasAmountCents } from "./asaas";
 
-export type ProductId = "map" | "compat" | "name" | "luna" | "duo";
+export type ProductId = "map" | "compat" | "name" | "luna" | "duo" | "gift";
 
 export const PRODUCTS: Record<ProductId, { title: string; description: string }> = {
   map: {
@@ -21,6 +21,10 @@ export const PRODUCTS: Record<ProductId, { title: string; description: string }>
     title: "AstroIA · Seu 2027 com a Luna",
     description: "2027 completo, mês a mês. Pagamento único, sem assinatura.",
   },
+  gift: {
+    title: "AstroIA · Presente de casal",
+    description: "Presente digital no ar por 30 dias. Pagamento único, sem assinatura.",
+  },
   duo: {
     title: "AstroIA · Nós dois em 2027",
     description: "Como você combina com quem ama. Pagamento único, sem assinatura.",
@@ -31,6 +35,7 @@ export function productPrice(id: ProductId) {
   if (id === "map") return asaasAmountCents();
   const value = Number(
     id === "luna" ? process.env.LUNA_AMOUNT_CENTS || 990
+      : id === "gift" ? process.env.GIFT_AMOUNT_CENTS || 2990
       : id === "duo" ? process.env.DUO_AMOUNT_CENTS || 990
       : id === "name" ? process.env.NAME_AMOUNT_CENTS || 990 : process.env.COMPAT_AMOUNT_CENTS || 1490,
   );
@@ -68,7 +73,7 @@ export function orderTotal(items: ProductId[], bonus = offerV2(), exit = false) 
 /** Lista limpa, sem repetição e sempre na mesma ordem. */
 export function cleanItems(value: unknown): ProductId[] {
   const list = Array.isArray(value) ? value : [];
-  return (["map", "compat", "name", "luna", "duo"] as ProductId[]).filter((id) => list.includes(id));
+  return (["map", "compat", "name", "luna", "duo", "gift"] as ProductId[]).filter((id) => list.includes(id));
 }
 
 export function parseItems(json: string | null | undefined): ProductId[] {

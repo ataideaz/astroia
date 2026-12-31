@@ -31,6 +31,9 @@
     // Luna (página inicial): 2027 completo e o extra "Nós dois".
     "LUNA_AMOUNT_CENTS": "990",
     "DUO_AMOUNT_CENTS": "990",
+    // Presente de casal (/presente). GIFT_OPEN: "0" só com o link de teste do painel, "1" aberto ao público.
+    "GIFT_AMOUNT_CENTS": "2990",
+    "GIFT_OPEN": "0",
     // Oferta v2 (25/10/2026): 12 meses + Numerologia do Nome de bônus.
     "OFFER_V2": "1"
   },

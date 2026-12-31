@@ -38,13 +38,13 @@ export async function GET(request: Request) {
      LEFT JOIN report_orders ro ON ro.order_id = po.id
      LEFT JOIN guest_reports gr ON gr.token_hash = ro.token_hash
      WHERE po.status = 'approved' AND po.approved_at >= ? AND po.excluded_at IS NULL AND gr.excluded_at IS NULL
-       AND po.offer_mode NOT LIKE '%luna%' AND po.offer_mode NOT LIKE '%duo%'
+       AND po.offer_mode NOT LIKE '%luna%' AND po.offer_mode NOT LIKE '%duo%' AND po.offer_mode <> 'gift'
      ORDER BY po.approved_at DESC LIMIT 5000`,
   ).bind(fromTime).all<Sale>();
   const refunds = await env.DB.prepare(
     `SELECT COUNT(*) AS total, COALESCE(SUM(amount_cents), 0) AS cents FROM payment_orders
      WHERE status IN ('refunded', 'charged_back') AND updated_at >= ? AND excluded_at IS NULL
-       AND offer_mode NOT LIKE '%luna%' AND offer_mode NOT LIKE '%duo%'`,
+       AND offer_mode NOT LIKE '%luna%' AND offer_mode NOT LIKE '%duo%' AND offer_mode <> 'gift'`,
   ).bind(fromTime).first<{ total: number; cents: number }>();
 
   type Bucket = { visits: number; offerViews: number; offerOpens: number; exitViews: number; maps: number; checkouts: number; pix: number; sales: number; revenue: number };

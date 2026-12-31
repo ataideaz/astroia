@@ -110,6 +110,18 @@ export function trackScreen(index: number) {
   } catch { /* estatística: ignora */ }
 }
 
+/** Passo do presente de casal: conta uma vez por sessão. */
+export function trackGift(step: 0 | 1 | 2 | 3) {
+  if (testing() || read("session", `astroia-gift-${step}`)) return;
+  write("session", `astroia-gift-${step}`, "1");
+  const body = JSON.stringify({ type: `gift_${step}`, attribution: currentAttribution() });
+  try {
+    if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
+      void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+    }
+  } catch { /* estatística: ignora */ }
+}
+
 /** De onde a pessoa abriu a oferta dos 10 temas: conta uma vez por sessão para cada lugar. */
 export function trackOrigin(origin: string) {
   if (testing() || read("session", `astroia-of-${origin}`)) return;

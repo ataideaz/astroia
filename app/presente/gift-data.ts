@@ -18,7 +18,7 @@ export type GiftInput = {
   answers: Record<string, string>; words: number[]; vouchers: number[]; who?: number[]; photos: string[]; letter: string;
 };
 export type GiftView = {
-  from: string; to: string; fromColor: Color; toColor: Color; since: string; example?: boolean;
+  from: string; to: string; fromColor: Color; toColor: Color; since: string; example?: boolean; until?: number;
   sky: { moon: number; name: string; line: string; fullMoons: number };
   cards: Array<{ title: string; text: string }>; who: number[]; words: string[]; vouchers: string[]; photos: string[]; letter: string;
   pair: { type: string; lead: string; love: string; months: string[]; ideas: string[] };

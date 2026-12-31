@@ -38,7 +38,8 @@ type Pose = { mood: [Mood, Mood]; act: [Act, Act]; talk: Talk | null };
 const TRICKS: Array<[Act, Mood]> = [["spin", "happy"], ["jump", "wow"], ["flap", "happy"], ["dance", "wink"]];
 const heart = "M50 90C10 62 2 44 4 28C8 4 38 0 50 22C62 0 92 4 96 28C98 44 90 62 50 90z";
 
-export default function Gift({ view, onBack }: { view: GiftView; onBack?: () => void }) {
+/** onBack e onDone só existem na prévia de quem cria. make: mostra o convite para fazer um presente também. */
+export default function Gift({ view, onBack, onDone, make }: { view: GiftView; onBack?: () => void; onDone?: () => void; make?: boolean }) {
   const [taps, setTaps] = useState(0), [at, setAt] = useState(-1), [ready, setReady] = useState<string[]>([]), [sound, setSound] = useState(false);
   const [pose, setPose] = useState<Pose>({ mood: ["open", "open"], act: ["", ""], talk: null }), [burst, setBurst] = useState(0), [photo, setPhoto] = useState(0);
   const [open, setOpen] = useState(0), [read, setRead] = useState(0), [guess, setGuess] = useState<number[]>([]), [ask, setAsk] = useState(0), [flip, setFlip] = useState<number[]>([]), [idea, setIdea] = useState(""), [torn, setTorn] = useState<number[]>([]);
@@ -91,7 +92,7 @@ export default function Gift({ view, onBack }: { view: GiftView; onBack?: () => 
     { id: "end", name: "O final", title: "Agora é com você", hint: "Brinque com as corujinhas ou responda.", hello: ["love", "love"], talk: say(1, "Melhor presente!"), free: true,
       body: () => <><div className="gf-acts">{([["Abraço", "hug", "love"], ["Beijo", "kiss", "love"], ["Dança", "dance", "happy"]] as Array<[string, Act, Mood]>).map(([name, act, mood]) => <button key={act} onClick={() => { play(act === "dance" ? "win" : "hoot"); buzz(); party(); react([mood, mood], [act, act], say(1, { hug: "Aperta mais!", kiss: "Mais um!", dance: "Solta o som!" }[act as "hug" | "kiss" | "dance"])); }} type="button">{name}</button>)}</div>
         <h2>Responda para {from}</h2>{["Eu chorei! Amei cada parte.", "Eu te amo. Vem me ver.", "Quero usar os meus vales!"].filter((x) => view.vouchers.length || !x.includes("vales")).map((x) => <a className="gf-alt" href={chat(`${from}, acabei de abrir o seu presente. ${x}`)} key={x} rel="noreferrer" target="_blank">{x}</a>)}
-        <h2>Ver uma parte de novo</h2><div className="gf-again">{parts.slice(0, -1).map((p, i) => <button key={p.id} onClick={() => go(i)} type="button">{p.name}</button>)}</div>{onBack ? <button className="gf-txt" onClick={onBack} type="button">Sair da prévia</button> : null}<small>Feito com a Luna, do meuastroia.com.br</small></> },
+        <h2>Ver uma parte de novo</h2><div className="gf-again">{parts.slice(0, -1).map((p, i) => <button key={p.id} onClick={() => go(i)} type="button">{p.name}</button>)}</div>{onDone ? <button className="gf-go" onClick={onDone} type="button">Quero entregar este presente</button> : null}{make ? <a className="gf-go" href="/presente">Fazer um presente também</a> : null}{view.until ? <small>Este presente fica no ar até {new Date(view.until).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}.</small> : null}<small>Feito com a Luna, do meuastroia.com.br</small></> },
   ];
   const go = (n: number) => { const p = parts[n]; setAt(n); shy.current = false; window.scrollTo(0, 0); react(ready.includes(p.id) ? ["happy", "happy"] : p.hello, ["jump", ""], ready.includes(p.id) || !p.talk.text ? null : p.talk); setTimeout(() => head.current?.focus({ preventScroll: true }), 60); };
   const tap = () => {
@@ -127,6 +128,7 @@ export default function Gift({ view, onBack }: { view: GiftView; onBack?: () => 
       </div>}
       <section key={part.id}><h1 ref={head} tabIndex={-1}>{part.title}</h1>{part.hint && (!done || part.id === "say") ? <p>{part.hint}</p> : null}{part.body(done, finish)}</section>
       {last ? null : <div className="gf-foot">{done || part.free ? <button className="gf-go" onClick={() => go(at + 1)} type="button">Continuar</button> : <button className="gf-txt" onClick={() => go(at + 1)} type="button">Pular esta parte</button>}</div>}
+      {onBack ? <button className="gf-txt" onClick={onBack} type="button">Sair da prévia</button> : null}
     </main>
   );
 }

@@ -1,10 +1,11 @@
-// Presente de casal (piloto): confere o que a pessoa escreveu, junta a leitura dos dois e guarda por 30 dias.
+// Presente de casal: confere o que a pessoa escreveu e junta a leitura dos dois. Guardar e vender: gift-orders.ts.
 import { MoonPhase } from "astronomy-engine";
 import { ASKS, COLORS, GIFT_WORDS, VOUCHERS, WHO, type Color, type GiftInput, type GiftView } from "../app/presente/gift-data";
-import { database, digest } from "./guest-reports";
 import { adultBirthDate, lunaDuo } from "./luna";
 
-const DAYS = 30, MAX_PHOTOS = 4, MAX_PHOTO = 300000;
+/** Dias no ar, contados do pagamento. */
+export const GIFT_DAYS = 30;
+const MAX_PHOTOS = 4, MAX_PHOTO = 300000;
 const line = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 const block = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");
 const picks = (value: unknown, size: number, max: number) => (Array.isArray(value) ? [...new Set(value.map(Number))].filter((i) => Number.isInteger(i) && i >= 0 && i < size).slice(0, max) : []);
@@ -58,29 +59,6 @@ export function giftView(g: GiftInput, example = false): GiftView {
     who: g.who ?? [], words: g.words.map((i) => GIFT_WORDS[i]), vouchers: g.vouchers.map((i) => VOUCHERS[i]), photos: g.photos, letter: g.letter,
     pair: { type: duo.type, lead: /<p class="lead">(.*?)<\/p>/.exec(duo.parts[1].html)?.[1] ?? "", love: duo.parts[0].html, months: MONTHS.filter((_, i) => duo.months[i].level === 2), ideas: duo.ideas.slice(0, 6) },
   };
-}
-
-const token = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-const good = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{32}$/.test(value);
-const clean = async () => { await (await database()).prepare("DELETE FROM gifts WHERE created_at < ?").bind(Date.now() - DAYS * 86400000).run(); };
-
-export async function saveGift(g: GiftInput) {
-  const id = token(), key = token();
-  await clean();
-  await (await database()).prepare("INSERT INTO gifts (token_hash, key_hash, gift_json, created_at) VALUES (?, ?, ?, ?)").bind(await digest(`gift:${id}`), await digest(`gift-key:${key}`), JSON.stringify(g), Date.now()).run();
-  return { id, key, days: DAYS };
-}
-export async function openGift(id: unknown) {
-  await clean();
-  const row = good(id) ? await (await database()).prepare("SELECT gift_json FROM gifts WHERE token_hash = ?").bind(await digest(`gift:${id}`)).first<{ gift_json: string }>() : null;
-  if (!row) throw new Error("Este presente não está mais no ar. Peça um link novo para quem te mandou.");
-  return giftView(JSON.parse(row.gift_json) as GiftInput);
-}
-/** Só quem criou tem a chave de apagar. */
-export async function removeGift(id: unknown, key: unknown) {
-  if (!good(id) || !good(key)) throw new Error("Não consegui apagar.");
-  const result = await (await database()).prepare("DELETE FROM gifts WHERE token_hash = ? AND key_hash = ?").bind(await digest(`gift:${id}`), await digest(`gift-key:${key}`)).run();
-  if (!result.meta?.changes) throw new Error("Este presente já tinha sido apagado.");
 }
 
 const scene = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">${body}</svg>`)}`;

@@ -24,7 +24,7 @@ export function downloadCsv(name: string, rows: Array<Array<string | number>>) {
   link.href = URL.createObjectURL(blob); link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
-export const LABEL: Record<string, string> = { map: "Mapa completo", compat: "Compatibilidade", name: "Numerologia do Nome", luna: "2027 completo", duo: "Nós dois" };
+export const LABEL: Record<string, string> = { map: "Mapa completo", compat: "Compatibilidade", name: "Numerologia do Nome", luna: "2027 completo", duo: "Nós dois", gift: "Presente de casal" };
 export const money = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—");
 export const items = (mode: string) => mode.split("+").map((i) => LABEL[i] || i).join(" + ");

@@ -64,7 +64,7 @@ export default function PrivacyPage() {
       </header>
 
       <section className="legal-hero shell">
-        <span className="section-kicker">Última atualização: 29/12/2026</span>
+        <span className="section-kicker">Última atualização: 31/12/2026</span>
         <h1>Política de Privacidade</h1>
         <p>
           Entenda, em linguagem simples, quais dados o AstroIA utiliza, para
@@ -89,6 +89,7 @@ export default function PrivacyPage() {
             <h2>2. Quais dados utilizamos</h2>
             <ul>
               <li>Nome e data de nascimento e, no mapa astral, também o horário e a cidade.</li>
+              <li>No presente de casal: os nomes, as datas de nascimento, a data em que o casal começou, o que você escreveu e as fotos que escolheu.</li>
               <li>No &quot;Nós dois&quot;, a data de nascimento da outra pessoa e, se você quiser, o nome dela.</li>
               <li>
                 Indicação de para quem o mapa será gerado: titular, parceiro,
@@ -138,6 +139,9 @@ export default function PrivacyPage() {
               No envio solicitado do mapa, o endereço, o conteúdo do e-mail e o
               PDF podem transitar pelo fornecedor de entrega pelo tempo
               necessário ao envio, à segurança e à verificação de falhas.
+            </p>
+            <p>
+              No presente de casal, as fotos e os textos só abrem para quem tem o link. Tudo é apagado 30 dias depois do pagamento. Sem pagamento, é apagado em cerca de 7 dias. Quem criou também pode apagar antes, na própria página.
             </p>
             <p>
               Os relatórios e dados de nascimento ficam armazenados no servidor para permitir consultas posteriores pelo link privado, até solicitação de exclusão, ressalvados registros necessários de pagamentos. Quem tiver esse endereço pode acessar o conteúdo: guarde-o com cuidado. Limpar o navegador não exclui o relatório. Contadores técnicos de abuso expiram em até duas horas; o IP é transformado em uma chave resumida que muda a cada hora.

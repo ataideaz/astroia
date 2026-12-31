@@ -139,9 +139,9 @@ export const siteEvents = sqliteTable("site_events", {
 export const lunaAccess = sqliteTable("luna_access", {
  aliasHash: text("alias_hash").primaryKey(), tokenHash: text("token_hash").notNull(), createdAt: integer("created_at").notNull(),
 });
-/** Piloto do presente de casal (apagado depois de 30 dias). */
+/** Presente de casal (apagado 30 dias depois do pagamento). reportHash vazio = teste, sem pagamento. */
 export const gifts = sqliteTable("gifts", {
- tokenHash: text("token_hash").primaryKey(), keyHash: text("key_hash").notNull(), giftJson: text("gift_json").notNull(), createdAt: integer("created_at").notNull(),
+ tokenHash: text("token_hash").primaryKey(), keyHash: text("key_hash").notNull(), giftJson: text("gift_json").notNull(), createdAt: integer("created_at").notNull(), reportHash: text("report_hash"),
 });
 export const guestLimits = sqliteTable("guest_limits", {
  id: text("id").primaryKey(), count: integer("count").notNull(), expiresAt: integer("expires_at").notNull(),

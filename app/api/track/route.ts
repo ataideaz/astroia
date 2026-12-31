@@ -1,6 +1,6 @@
 import { cleanAttribution } from "../../../lib/attribution";
 import { limitRequest, markOfferStep } from "../../../lib/guest-reports";
-import { LUNA_SCREENS, OFFER_ORIGIN, recordSiteEvent, type OfferOrigin } from "../../../lib/site-events";
+import { LUNA_SCREENS, GIFT_STEP, OFFER_ORIGIN, recordSiteEvent, type GiftStep, type OfferOrigin } from "../../../lib/site-events";
 export const dynamic = "force-dynamic";
 
 // Recebe visita, "viu a oferta" e "abriu a compra" (uma vez por sessão). Mapas e checkouts são
@@ -15,6 +15,11 @@ export async function POST(request: Request) {
     if (screen && Number(screen[1]) < LUNA_SCREENS.length) {
       await limitRequest(request, "track-luna", 600);
       await recordSiteEvent(`luna_${Number(screen[1])}`, cleanAttribution(body.attribution));
+      return new Response(null, { status: 204 });
+    }
+    if (GIFT_STEP.test(body.type ?? "")) {
+      await limitRequest(request, "track-gift", 200);
+      await recordSiteEvent(body.type as GiftStep, cleanAttribution(body.attribution));
       return new Response(null, { status: 204 });
     }
     // De onde abriu a oferta: anônimo, uma vez por sessão para cada lugar.
