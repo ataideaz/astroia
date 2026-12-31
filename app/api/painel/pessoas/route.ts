@@ -85,17 +85,18 @@ export async function GET(request: Request) {
   ).bind(from).all<{ id: string; at: number; name: string | null; email: string | null; consent: number | null; recipient: string | null; attr: string | null; box: number | null; other_phase: number | null; bought: string | null; checkouts: number; last_order: string | null; viewed: number | null; opened: number | null; exited: number | null }>();
 
   // Lista para promoções: só quem marcou que aceita receber e-mails e não cancelou.
-  // Sempre a lista inteira: a tela separa quem fez só o mapa antigo de quem já fez a Luna.
+  // Vem inteira, com "recent" para o período escolhido: a data que conta é a última entre aceitar e-mails e fazer a Luna.
+  // A tela filtra por ela, menos em "Só o mapa antigo", que serve para convidar e fica sempre completa.
   const leads = await env.DB.prepare(
-    `SELECT ml.email, ml.consented_at AS at,
-            ml.email IN (SELECT lower(json_extract(g.request_json, '$.email')) FROM guest_reports g WHERE g.excluded_at IS NULL AND json_extract(g.request_json, '$.email') IS NOT NULL AND json_extract(g.analysis_json, '$.kind') = 'luna') AS luna,
+    `SELECT ml.email, ml.consented_at AS at, l.last AS luna_at,
             ml.email IN (SELECT lower(json_extract(g.request_json, '$.email')) FROM guest_reports g WHERE g.excluded_at IS NULL AND json_extract(g.request_json, '$.email') IS NOT NULL AND COALESCE(json_extract(g.analysis_json, '$.kind'), '') <> 'luna') AS old
      FROM marketing_leads ml
+     LEFT JOIN (SELECT lower(json_extract(g.request_json, '$.email')) AS email, MAX(g.created_at) AS last FROM guest_reports g
+       WHERE g.excluded_at IS NULL AND json_extract(g.request_json, '$.email') IS NOT NULL AND json_extract(g.analysis_json, '$.kind') = 'luna' GROUP BY 1) l ON l.email = ml.email
      WHERE ml.marketing_consent = 1 AND ml.revoked_at IS NULL AND ml.excluded_at IS NULL
-       AND ml.consented_at >= ?
        AND NOT EXISTS (SELECT 1 FROM marketing_suppressions ms WHERE ms.email = ml.email)
-     ORDER BY ml.consented_at DESC LIMIT 5000`,
-  ).bind(0).all<{ email: string; at: number; luna: number; old: number }>();
+     ORDER BY MAX(ml.consented_at, COALESCE(l.last, 0)) DESC LIMIT 5000`,
+  ).all<{ email: string; at: number; luna_at: number | null; old: number }>();
   const leadsTotal = await env.DB.prepare(
     `SELECT COUNT(*) AS total FROM marketing_leads ml
      WHERE ml.marketing_consent = 1 AND ml.revoked_at IS NULL AND ml.excluded_at IS NULL
@@ -115,7 +116,7 @@ export async function GET(request: Request) {
         source: source(m.attr), ...campaignOf(m.attr), bought: [...items].join("+"), checkout: m.checkouts > 0, pay: payStep(m.last_order), box: m.box === null ? null : BOX_NAMES[m.box] ?? null, otherPhase: Boolean(m.other_phase), viewed: Boolean(m.viewed), opened: Boolean(m.opened), exited: Boolean(m.exited),
       };
     }),
-    leads: leads.results.map((l) => ({ email: l.email, at: l.at, luna: Boolean(l.luna), old: Boolean(l.old) })),
+    leads: leads.results.map((l) => ({ email: l.email, at: l.at, luna: l.luna_at !== null, old: Boolean(l.old), last: Math.max(l.at, l.luna_at ?? 0), recent: Math.max(l.at, l.luna_at ?? 0) >= Date.parse(`${fromDay}T03:00:00Z`) })),
     leadsTotal: leadsTotal?.total ?? 0,
   }, { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 }

@@ -80,9 +80,9 @@ function PeopleView({ people, phase, tab, only, setOnly, search, setSearch, onMa
   }
 
   const kinds: Array<[Only, string, (l: People["leads"][number]) => boolean]> = [
-    ["todos", "Todos", () => true],
-    ["convidar", "Só o mapa antigo", (l) => l.old && !l.luna],
-    ["luna", "Já fizeram a Luna", (l) => l.luna],
+    ["todos", "Todos no período", (l) => l.recent],
+    ["convidar", "Só o mapa antigo, desde o início", (l) => l.old && !l.luna],
+    ["luna", "Fizeram a Luna no período", (l) => l.luna && l.recent],
   ];
   const rows = people.leads.filter((l) => match(l.email) && kinds.find(([id]) => id === only)![2](l));
   return (
@@ -93,12 +93,12 @@ function PeopleView({ people, phase, tab, only, setOnly, search, setSearch, onMa
       </div>
       <div className="pn-tools">
         <input aria-label="Buscar e-mail" onChange={(e) => setSearch(e.target.value)} placeholder="Buscar e-mail" value={search} />
-        <button className="pn-link" onClick={() => downloadCsv(`astroia-emails-${only}.csv`, [["E-mail", "Aceitou em", "Fez o mapa antigo", "Fez a Luna"], ...rows.map((l) => [l.email, when(l.at), l.old ? "sim" : "não", l.luna ? "sim" : "não"])])} type="button">⬇ Baixar esta lista ({rows.length})</button>
+        <button className="pn-link" onClick={() => downloadCsv(`astroia-emails-${only}.csv`, [["E-mail", "Última vez no site", "Aceitou em", "Fez o mapa antigo", "Fez a Luna"], ...rows.map((l) => [l.email, when(l.last), when(l.at), l.old ? "sim" : "não", l.luna ? "sim" : "não"])])} type="button">⬇ Baixar esta lista ({rows.length})</button>
       </div>
       {rows.length ? (
         <div className="pn-table-wrap"><table className="pn-table">
-          <thead><tr><th>E-mail</th><th>Fez</th><th>Aceitou receber em</th><th></th></tr></thead>
-          <tbody>{rows.map((l) => <tr key={l.email}><td>{l.email}</td><td>{[l.old ? "Mapa antigo" : "", l.luna ? "Luna" : ""].filter(Boolean).join(" + ") || "—"}</td><td>{when(l.at)}</td><td><TestButton onConfirm={() => onMarkTest("email", l.email)} /></td></tr>)}</tbody>
+          <thead><tr><th>E-mail</th><th>Fez</th><th>Última vez no site</th><th>Aceitou receber em</th><th></th></tr></thead>
+          <tbody>{rows.map((l) => <tr key={l.email}><td>{l.email}</td><td>{[l.old ? "Mapa antigo" : "", l.luna ? "Luna" : ""].filter(Boolean).join(" + ") || "—"}</td><td>{when(l.last)}</td><td>{when(l.at)}</td><td><TestButton onConfirm={() => onMarkTest("email", l.email)} /></td></tr>)}</tbody>
         </table></div>
       ) : <p className="pn-empty">Ninguém nesta lista.</p>}
     </>
@@ -163,7 +163,7 @@ export default function PainelClient() {
 
   const count = (n?: number) => (n === undefined ? "" : ` (${n})`);
   const tabs: Array<[Tab, string]> = phase === "luna"
-    ? [["resumo", "Resumo"], ["vendas", `Vendas${count(people?.sales.length)}`], ["mapas", `Pessoas${count(people?.maps.length)}`], ["emails", `E-mails${count(people?.leads.length)}`], ["testes", "Testes"]]
+    ? [["resumo", "Resumo"], ["vendas", `Vendas${count(people?.sales.length)}`], ["mapas", `Pessoas${count(people?.maps.length)}`], ["emails", `E-mails${count(people?.leads.filter((l) => l.recent).length)}`], ["testes", "Testes"]]
     : [["resumo", "Resumo"], ["vendas", `Vendas${count(people?.sales.length)}`], ["mapas", `Mapas grátis${count(people?.maps.length)}`]];
   return (
     <main className="pn-page">

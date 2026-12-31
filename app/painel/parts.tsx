@@ -5,7 +5,7 @@ import { useState } from "react";
 export type People = {
   sales: Array<{ at: number; email: string | null; name: string | null; items: string; value: number; status: string; order: string; source: string; campaign?: string | null; ad?: string | null }>;
   maps: Array<{ id: string; at: number; name: string | null; email: string | null; consent: boolean; recipient: string; source: string; campaign?: string | null; ad?: string | null; bought: string; checkout: boolean; pay?: { step: string; at: number; items: string } | null; box?: string | null; otherPhase?: boolean; viewed?: boolean; opened?: boolean; exited?: boolean }>;
-  leads: Array<{ email: string; at: number; luna: boolean; old: boolean }>;
+  leads: Array<{ email: string; at: number; luna: boolean; old: boolean; last: number; recent: boolean }>;
   leadsTotal?: number;
 };
 export const when = (t: number) => new Date(t).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
