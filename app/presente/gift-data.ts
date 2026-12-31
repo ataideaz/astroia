@@ -8,16 +8,18 @@ export const ASKS: Ask[] = [
   { id: "future", title: "O que eu quero viver com você", ask: "O que você quer viver com essa pessoa em 2027?", tip: "Um plano de verdade, grande ou pequeno.", starts: ["Em 2027, quero que a gente ", "Quero acordar com você em ", "Ainda vou te levar para "] },
 ];
 export const GIFT_WORDS = ["Carinho", "Coragem", "Humor", "Calma", "Abrigo", "Força", "Doçura", "Parceria", "Paciência", "Luz", "Loucura boa", "Paz"];
+/** "Quem é mais?": quem dá responde antes, quem recebe tenta combinar. 0 = quem dá, 1 = quem recebe. */
+export const WHO = ["Quem se apaixonou primeiro?", "Quem dorme no meio do filme?", "Quem demora mais para se arrumar?", "Quem rouba a coberta?", "Quem pede desculpa primeiro?"];
 export const VOUCHERS = ["Um jantar feito por mim", "Café na cama", "Um filme que você escolhe", "Massagem sem pressa", "Um dia inteiro sem celular", "Eu lavo a louça a semana toda", "Um passeio surpresa", "Um abraço para encerrar qualquer briga"];
 export const COLORS = ["teal", "pink", "blue", "gold"] as const;
 export type Color = (typeof COLORS)[number];
 export type GiftInput = {
   from: string; to: string; fromBirth: string; toBirth: string; since: string; fromColor: Color; toColor: Color;
-  answers: Record<string, string>; words: number[]; vouchers: number[]; photos: string[]; letter: string;
+  answers: Record<string, string>; words: number[]; vouchers: number[]; who?: number[]; photos: string[]; letter: string;
 };
 export type GiftView = {
   from: string; to: string; fromColor: Color; toColor: Color; since: string; example?: boolean;
   sky: { moon: number; name: string; line: string; fullMoons: number };
-  cards: Array<{ title: string; text: string }>; words: string[]; vouchers: string[]; photos: string[]; letter: string;
+  cards: Array<{ title: string; text: string }>; who: number[]; words: string[]; vouchers: string[]; photos: string[]; letter: string;
   pair: { type: string; lead: string; love: string; months: string[]; ideas: string[] };
 };

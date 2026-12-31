@@ -1,6 +1,6 @@
 // Presente de casal (piloto): confere o que a pessoa escreveu, junta a leitura dos dois e guarda por 30 dias.
 import { MoonPhase } from "astronomy-engine";
-import { ASKS, COLORS, GIFT_WORDS, VOUCHERS, type Color, type GiftInput, type GiftView } from "../app/presente/gift-data";
+import { ASKS, COLORS, GIFT_WORDS, VOUCHERS, WHO, type Color, type GiftInput, type GiftView } from "../app/presente/gift-data";
 import { database, digest } from "./guest-reports";
 import { adultBirthDate, lunaDuo } from "./luna";
 
@@ -30,9 +30,10 @@ export function cleanGift(raw: unknown): GiftInput {
   if (letter.length < 10) throw new Error("Escreva o recado final.");
   const words = picks(g.words, GIFT_WORDS.length, 3);
   if (words.length !== 3) throw new Error("Escolha 3 palavras.");
+  const who = Array.isArray(g.who) && g.who.length === WHO.length && g.who.every((x) => x === 0 || x === 1) ? (g.who as number[]) : [];
   const photos = Array.isArray(g.photos) ? g.photos : [];
   if (photos.length > MAX_PHOTOS || photos.some((p) => typeof p !== "string" || p.length > MAX_PHOTO || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p))) throw new Error("Não consegui usar uma das fotos. Tente outra.");
-  return { from, to, fromBirth: adultBirthDate(g.fromBirth), toBirth: adultBirthDate(g.toBirth), since: sinceDate(g.since), fromColor: color(g.fromColor, "teal"), toColor: color(g.toColor, "pink"), answers, words, vouchers: picks(g.vouchers, VOUCHERS.length, 3), photos: photos as string[], letter };
+  return { from, to, fromBirth: adultBirthDate(g.fromBirth), toBirth: adultBirthDate(g.toBirth), since: sinceDate(g.since), fromColor: color(g.fromColor, "teal"), toColor: color(g.toColor, "pink"), answers, words, who, vouchers: picks(g.vouchers, VOUCHERS.length, 3), photos: photos as string[], letter };
 }
 
 const MOONS: Array<[string, string]> = [
@@ -54,8 +55,8 @@ export function giftView(g: GiftInput, example = false): GiftView {
     from: g.from, to: g.to, fromColor: g.fromColor, toColor: g.toColor, since: g.since, ...(example ? { example } : {}),
     sky: { moon: Math.round(phase), name: moon[0], line: moon[1], fullMoons },
     cards: ASKS.filter(({ id }) => g.answers[id]).map(({ id, title }) => ({ title, text: g.answers[id] })),
-    words: g.words.map((i) => GIFT_WORDS[i]), vouchers: g.vouchers.map((i) => VOUCHERS[i]), photos: g.photos, letter: g.letter,
-    pair: { type: duo.type, lead: /<p class="lead">(.*?)<\/p>/.exec(duo.parts[1].html)?.[1] ?? "", love: duo.parts[0].html, months: MONTHS.filter((_, i) => duo.months[i].level === 2), ideas: duo.ideas.slice(0, 3) },
+    who: g.who ?? [], words: g.words.map((i) => GIFT_WORDS[i]), vouchers: g.vouchers.map((i) => VOUCHERS[i]), photos: g.photos, letter: g.letter,
+    pair: { type: duo.type, lead: /<p class="lead">(.*?)<\/p>/.exec(duo.parts[1].html)?.[1] ?? "", love: duo.parts[0].html, months: MONTHS.filter((_, i) => duo.months[i].level === 2), ideas: duo.ideas.slice(0, 6) },
   };
 }
 
@@ -95,7 +96,7 @@ export const exampleGift = () => giftView({
     unsaid: "Eu falo pouco, mas quando acontece uma coisa boa no meu dia, a primeira pessoa que eu quero avisar é você.",
     future: "Em 2027, quero que a gente veja o mar no inverno, com casaco, garrafa de café e sem hora para voltar.",
   },
-  words: [2, 4, 10], vouchers: [0, 2, 4], letter: "Bia,\n\neu podia ter comprado qualquer coisa, mas queria te dar algo que só eu podia dar: o que eu vejo quando olho para você.\n\nObrigado por fazer a vida comum ser a minha parte preferida.\n\nTe amo. Na chuva também.",
+  words: [2, 4, 10], who: [0, 1, 1, 0, 0], vouchers: [0, 2, 4], letter: "Bia,\n\neu podia ter comprado qualquer coisa, mas queria te dar algo que só eu podia dar: o que eu vejo quando olho para você.\n\nObrigado por fazer a vida comum ser a minha parte preferida.\n\nTe amo. Na chuva também.",
   photos: [
     scene(`<path fill="#ffb35c" d="M0 0h400v400H0z"/><circle cx="200" cy="200" r="78" fill="#ffe14d"/><path fill="#2f8fc4" d="M0 210h400v190H0z"/><path fill="#ffe9c9" d="M0 316q200-46 400 0v84H0z"/>${two(290)}`),
     scene(`<path fill="#3c4c8c" d="M0 0h400v400H0z"/><path stroke="#b8c9ff" stroke-width="4" d="M40 30l-14 44M110 70l-14 44M330 40l-14 44M370 130l-14 44M60 160l-14 44M200 20l-14 44"/><path d="M90 200a112 100 0 0 1 226 0z" fill="#ff5c8a"/><path d="M203 200v80" stroke="#ffe14d" stroke-width="7"/><path fill="#27336b" d="M0 336h400v64H0z"/>${two(282)}`),
