@@ -1,5 +1,6 @@
 "use client";
 
+import TestPass from "./test-pass";
 import { PAY, TestButton, downloadCsv, money, pct, when } from "./parts";
 
 export type GiftData = {
@@ -9,11 +10,12 @@ export type GiftData = {
 };
 const label = (step: string) => (step === "paid" ? "Pago" : PAY[step] ?? step);
 
-export default function PresenteView({ data, onMarkTest }: { data: GiftData; onMarkTest: (id: string) => Promise<void> }) {
+export default function PresenteView({ adminKey, data, onMarkTest }: { adminKey: string; data: GiftData; onMarkTest: (id: string) => Promise<void> }) {
   const top = Math.max(1, ...data.funnel.map(([, n]) => n));
   return (
     <>
-      <p className="pn-note">{data.open ? <>O presente está <b>aberto ao público</b>.</> : <>O presente está <b>fechado</b>: só abre com o link criado na aba Testes da Luna. Compras feitas por ele são de verdade e aparecem aqui.</>}</p>
+      <p className="pn-note">{data.open ? <>O presente está <b>aberto ao público</b>.</> : <>O presente está <b>fechado</b>: só abre com o link do modo teste, aqui embaixo.</>}</p>
+      <TestPass adminKey={adminKey} giftOnly price={money(data.price)} />
       <section className="pn-cards pn-main">
         <div><span>Faturamento</span><strong>{money(data.revenue)}</strong><small>{data.refunds ? `${data.refunds} reembolso(s)` : "sem reembolsos"}</small></div>
         <div><span>Presentes vendidos</span><strong>{data.sales}</strong><small>{money(data.price)} cada</small></div>

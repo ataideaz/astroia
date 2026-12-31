@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-/** Link que abre a Luna sem pagar, para o dono testar. */
-export default function TestPass({ adminKey }: { adminKey: string }) {
+/** Link que abre a Luna sem pagar, para o dono testar. giftOnly: a versão da aba Presente de casal. */
+export default function TestPass({ adminKey, giftOnly, price }: { adminKey: string; giftOnly?: boolean; price?: string }) {
   const [link, setLink] = useState("");
   const [note, setNote] = useState("");
   const gift = link.replace("/?modo=teste#", "/presente#");
@@ -17,6 +17,19 @@ export default function TestPass({ adminKey }: { adminKey: string }) {
       setNote(cancel ? "Todos os links de teste foram cancelados." : `Vale por ${result.days} dias. Quem tiver o link abre tudo sem pagar: não compartilhe.`);
     } catch (e) { setNote(e instanceof Error ? e.message : "Não deu certo agora."); }
   }
+  if (giftOnly) return (
+    <section>
+      <h2>Modo teste</h2>
+      <div className="pn-tools">
+        {link ? <>
+          <a className="pn-link" href={gift} rel="noreferrer" target="_blank">Abrir aqui</a>
+          <button className="pn-link" onClick={() => void navigator.clipboard.writeText(gift).then(() => setNote("Link copiado. Abra no celular.")).catch(() => setNote("Não consegui copiar. Segure o dedo em Abrir aqui e copie o link."))} type="button">Copiar para o celular</button>
+        </> : <button className="pn-link" onClick={() => void call(false)} type="button">Criar link de teste</button>}
+        <button className="pn-link pn-muted" onClick={() => void call(true)} type="button">Cancelar todos os links de teste</button>
+      </div>
+      <p className="pn-note">{note || <>Na tela do preço, escolha <b>Liberar sem pagar (teste)</b> ou faça um Pix de verdade. O Pix cobra {price} mesmo; depois, use <b>Marcar como teste</b> em Pedidos para tirar das contas.</>}</p>
+    </section>
+  );
   return (
     <section>
       <div className="pn-tools">

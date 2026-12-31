@@ -200,7 +200,7 @@ export default function PainelClient() {
             </div>
           ) : <p className="pn-note">Tudo o que foi feito antes da Luna fica guardado aqui, inteiro. Nada foi apagado, e os links dos mapas antigos continuam abrindo.</p>}
 
-          {phase === "presente" ? (gift ? <PresenteView data={gift} onMarkTest={(id) => markTest("order", id)} /> : <p className="pn-empty">Carregando…</p>) : <>
+          {phase === "presente" ? (gift ? <PresenteView adminKey={key} data={gift} onMarkTest={(id) => markTest("order", id)} /> : <p className="pn-empty">Carregando…</p>) : <>
           <div className="pn-tabs" role="tablist">
             {tabs.map(([id, label]) => (
               <button aria-selected={tab === id} className={tab === id ? "on" : ""} key={id} onClick={() => { setTab(id); setSearch(""); }} role="tab" type="button">{label}</button>
