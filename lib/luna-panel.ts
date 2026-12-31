@@ -25,7 +25,7 @@ export async function lunaPanel(days: number) {
   const from = Math.max(LUNA_SINCE, Date.parse(`${fromDay}T03:00:00Z`));
   const [events, maps, sales, refunds, waiting] = await Promise.all([
     env.DB.prepare(`SELECT day, type, source, campaign, ad, COUNT(*) AS total FROM site_events
-      WHERE day >= ? AND created_at >= ? AND (type = 'visit' OR type LIKE 'luna!_%' ESCAPE '!') GROUP BY day, type, source, campaign, ad`)
+      WHERE day >= ? AND created_at >= ? AND (type = 'visit' OR type LIKE 'luna!_%' ESCAPE '!' OR type LIKE 'of10!_%' ESCAPE '!') GROUP BY day, type, source, campaign, ad`)
       .bind(dayInBrazil(from), from).all<{ day: string; type: string; source: string; campaign: string | null; ad: string | null; total: number }>(),
     env.DB.prepare(`SELECT gr.analysis_json AS record, gr.created_at AS at, gr.geo, gr.attribution_json AS attr, gr.offer_viewed_at AS viewed, gr.offer_opened_at AS opened,
         (SELECT COUNT(*) FROM report_orders ro WHERE ro.token_hash = gr.token_hash) AS orders,
@@ -60,7 +60,12 @@ export async function lunaPanel(days: number) {
   };
 
   const screens = LUNA_SCREENS.map((label) => ({ label, total: 0 }));
+  const origins = new Map<string, number>();
   for (const row of events.results) {
+    if (row.type.startsWith("of10_")) {
+      const at = row.type.slice(5), label = at[0] === "t" ? `Cadeado: ${BOX_NAMES[Number(at[1])]}` : at === "m" ? "Mês mais forte" : at === "d" ? "O que falta no tema grátis" : at === "duo" ? "Nós dois, depois de pagar" : "Botão Abrir tudo";
+      origins.set(label, (origins.get(label) ?? 0) + row.total);
+    }
     const screen = /^luna_(\d+)$/.exec(row.type);
     if (screen && screens[Number(screen[1])]) screens[Number(screen[1])].total += row.total;
     if (row.type === "visit") for (const b of buckets(row.day, row.source, row.campaign, row.ad)) b.visits += row.total;
@@ -103,7 +108,7 @@ export async function lunaPanel(days: number) {
     .sort((a, b) => b.revenue - a.revenue || b.made - a.made || b.visits - a.visits);
   const list = (map: Map<string, Group>) => [...map.values()].sort((a, b) => b.made - a.made);
   return {
-    days, totals: { ...totals, revenue: cents(totals.revenue) }, screens, withDuo, returning, invite: waiting?.total ?? 0,
+    days, totals: { ...totals, revenue: cents(totals.revenue) }, screens, origins: [...origins].map(([label, total]) => ({ label, total })).sort((a, b) => b.total - a.total), withDuo, returning, invite: waiting?.total ?? 0,
     refunds: { count: refunds?.total ?? 0, value: (refunds?.cents ?? 0) / 100 },
     byAd: rows(byAd).slice(0, 50), bySource: rows(bySource), byDay: rows(byDay).sort((a, b) => b.label.localeCompare(a.label)),
     boxes: list(groups.box), words: list(groups.word),

@@ -8,7 +8,10 @@ export const LUNA_SCREENS = [
 /** Quando a Luna entrou no ar. Antes disso é a fase dos mapas astrais (arquivo no painel). */
 export const LUNA_SINCE = Date.parse("2026-12-29T20:00:00Z");
 export type LunaScreen = `luna_${number}`;
-export type SiteEventType = "visit" | "offer_view" | "offer_open" | "exit_view" | "map" | "checkout" | "pix" | LunaScreen;
+/** De onde a pessoa abriu a oferta dos 10 temas ("of10" é a versão da oferta). t0..t9 = tema fechado. */
+export const OFFER_ORIGIN = /^of10_(t\d|m|d|b|duo)$/;
+export type OfferOrigin = `of10_${string}`;
+export type SiteEventType = "visit" | "offer_view" | "offer_open" | "exit_view" | "map" | "checkout" | "pix" | LunaScreen | OfferOrigin;
 
 /** Conta um passo do funil. Anônimo: só dia, tipo e origem. Nunca derruba a requisição. */
 export async function recordSiteEvent(type: SiteEventType, attribution: Attribution | null | undefined) {

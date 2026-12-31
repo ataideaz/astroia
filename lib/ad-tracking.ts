@@ -110,6 +110,18 @@ export function trackScreen(index: number) {
   } catch { /* estatística: ignora */ }
 }
 
+/** De onde a pessoa abriu a oferta dos 10 temas: conta uma vez por sessão para cada lugar. */
+export function trackOrigin(origin: string) {
+  if (testing() || read("session", `astroia-of-${origin}`)) return;
+  write("session", `astroia-of-${origin}`, "1");
+  const body = JSON.stringify({ type: `of10_${origin}`, attribution: currentAttribution() });
+  try {
+    if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
+      void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+    }
+  } catch { /* estatística: ignora */ }
+}
+
 function cookie(name: string) {
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : undefined;

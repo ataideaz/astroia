@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DirectPayment, type PixInfo } from "../direct-payment";
-import { adSignals, confirmPendingPurchase, currentAttribution, metaEvent, openCookiePreferences, rememberAttribution, rememberPendingPurchase, setTestPass, setTrackingReport, testPass, trackFunnel, trackScreen } from "../../lib/ad-tracking";
+import { adSignals, confirmPendingPurchase, currentAttribution, metaEvent, openCookiePreferences, rememberAttribution, rememberPendingPurchase, setTestPass, setTrackingReport, testPass, trackFunnel, trackOrigin, trackScreen } from "../../lib/ad-tracking";
 import { startLuna } from "./game.js";
 import { MARKUP } from "./markup";
 import "./luna.css";
@@ -10,15 +10,37 @@ import "./luna.css";
 type Item = "luna" | "duo";
 type Sample = { month: string; days: string[][]; weeks: string[][]; tasks: string[] };
 type Waiting = { items: Item[]; amount: number };
-type Report = { email: string; owned: Record<Item, boolean>; prices: Record<Item, number>; waiting?: Waiting | null; box?: number | null; hook?: { sample?: Sample | null } | null };
+type Report = { name: string; email: string; owned: Record<Item, boolean>; prices: Record<Item, number>; waiting?: Waiting | null; box?: number | null; hook?: { sample?: Sample | null } | null };
 type Game = { token: () => string; report: () => Report; check: (refresh: boolean) => Promise<boolean>; free: (items: Item[]) => Promise<unknown> };
 type Order = { orderId: string; items: Item[]; email: string; amount: number; publicKey: string; pix: PixInfo | null; card: boolean };
 
 // Sempre o mesmo objeto: com um novo a cada render, o React reescreve o HTML e apaga a tela do jogo.
 const HTML = { __html: MARKUP };
 
-const HEART = "M12 21C5 15 2 11.500 2 8a5.200 5.200 0 0 1 10-2 5.200 5.200 0 0 1 10 2c0 3.500-3 7-10 13z";
-const THEME = ["Amor", "Dinheiro", "Carreira", "Projetos", "Família", "Virada", "Bem-estar", "Viagens", "Estudos", "Sorte"];
+const THEMES = [["Amor", "#ffc4db"], ["Dinheiro", "#a8e6b4"], ["Carreira", "#ffe18a"], ["Projetos", "#ffc48f"], ["Família", "#dfc2ff"], ["Virada", "#b5e2fb"], ["Bem-estar", "#a8eadf"], ["Viagens", "#bfc9ff"], ["Estudos", "#ffbdb4"], ["Sorte", "#def39a"]];
+/** O que a Luna fala, conforme o lugar em que a pessoa tocou. Fala da leitura, nunca promete resultado. */
+const TALK: Record<string, string> = {
+  t0: "quer ver o que os astros dizem sobre o seu amor em 2027?",
+  t1: "vem ver os meses em destaque na sua leitura sobre dinheiro!",
+  t2: "quer ver as tendências da sua carreira em 2027?",
+  t9: "quer conhecer as datas especiais da sua leitura de 2027?",
+};
+const talk = (name: string, from: { at: string; month: string }) => {
+  const theme = from.at[0] === "t" ? THEMES[Number(from.at[1])]?.[0] : "";
+  const line = TALK[from.at] ?? (from.month ? `quer descobrir por que ${from.month} se destaca na sua leitura?` : theme ? `eu ainda tenho muito para te contar sobre ${theme.toLowerCase()} em 2027!` : "eu ainda tenho muito para te contar sobre 2027!");
+  return name ? `${name}, ${line}` : line[0].toUpperCase() + line.slice(1);
+};
+const DUO_SEEN = "astroia-duo-convite";
+function DuoList() {
+  return (
+    <ul>
+      <li><b>A química</b> e o jeito de amar de cada um</li>
+      <li><b>Onde pega</b> e o que a pessoa precisa ouvir</li>
+      <li><b>Os 3 melhores meses</b> e as datas para marcar</li>
+      <li><b>Uma mensagem pronta</b> para mandar hoje</li>
+    </ul>
+  );
+}
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const EMAIL_KEY = "astroia-email";
 const stored = (key: string) => { try { return window.localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -28,7 +50,10 @@ export default function LunaClient() {
   const dialog = useRef<HTMLDialogElement | null>(null);
   const title = useRef<HTMLHeadingElement | null>(null);
   const [want, setWant] = useState<Item[] | null>(null);
-  const [duo, setDuo] = useState(false);
+  const [from, setFrom] = useState({ at: "b", month: "" });
+  const [owl, setOwl] = useState("");
+  // Convite para o Nós dois, uma vez, logo depois do pagamento aprovado.
+  const [invite, setInvite] = useState(false);
   const [email, setEmail] = useState("");
   // Pix gerado e não pago: a pessoa volta direto para o código.
   const [waiting, setWaiting] = useState<Waiting | null>(null);
@@ -59,14 +84,16 @@ export default function LunaClient() {
       hasOldMaps: () => stored("astroia-device-maps-v1").length > 4,
       attribution: currentAttribution,
       started: (token: string) => { setTrackingReport(token); metaEvent("Lead", { content_name: "luna-2027" }); },
-      opened: (token: string) => { setTrackingReport(token); window.setTimeout(() => { owned(); const left = game.current?.report()?.waiting ?? null; setWaiting(left); if (left && !resumed.current) { resumed.current = true; resume(left); } }, 0); },
+      opened: (token: string) => { setTrackingReport(token); window.setTimeout(() => { owned(); const left = game.current?.report()?.waiting ?? null; setWaiting(left); if (left && !resumed.current) { resumed.current = true; resume(left); } else inviteDuo(); }, 0); },
       reset: () => { setWaiting(null); setTrackingReport(""); setOrder(null); setWaitingSince(0); },
       screen: trackScreen,
       seen: () => { trackScreen(8); trackFunnel("offer_view"); },
-      buy: (items: Item[]) => {
+      buy: (items: Item[], at = "b", month = "") => {
         const report = game.current?.report();
         if (!report) return;
-        setWant(items); setDuo(items.includes("duo")); setEmail(report.email); setError("");
+        setOwl(document.querySelector("#owl svg")?.outerHTML ?? ""); setFrom({ at, month });
+        setWant(items); setEmail(report.email); setError("");
+        if (items.includes("luna")) trackOrigin(at);
         trackScreen(9); trackFunnel("offer_open");
         metaEvent("AddToCart", { currency: "BRL", value: items.reduce((sum, id) => sum + report.prices[id], 0) / 100, content_ids: items, content_type: "product" });
       },
@@ -75,9 +102,26 @@ export default function LunaClient() {
 
   useEffect(() => {
     // O foco vai para o título: no e-mail, o teclado do celular abriria sozinho.
-    if (want && !dialog.current?.open) { dialog.current?.showModal(); title.current?.focus({ preventScroll: true }); }
-    if (!want && dialog.current?.open) dialog.current.close();
-  }, [want]);
+    if ((want || invite) && !dialog.current?.open) { dialog.current?.showModal(); title.current?.focus({ preventScroll: true }); }
+    if (!want && !invite && dialog.current?.open) dialog.current.close();
+    if (want || invite) dialog.current?.scrollTo(0, 0);
+  }, [want, invite]);
+
+  /** Já abriu o 2027 e não tem o Nós dois: convida uma vez só. */
+  function inviteDuo() {
+    const report = game.current?.report();
+    if (!report?.owned.luna || report.owned.duo || stored(DUO_SEEN)) return;
+    try { window.localStorage.setItem(DUO_SEEN, "1"); } catch { return; }
+    setOwl(document.querySelector("#owl svg")?.outerHTML ?? ""); setEmail(report.email); setError(""); setInvite(true);
+  }
+  function takeDuo() {
+    const report = game.current?.report();
+    if (!report) return;
+    setWant(["duo"]); setInvite(false); trackOrigin("duo");
+    metaEvent("AddToCart", { currency: "BRL", value: report.prices.duo / 100, content_ids: ["duo"], content_type: "product" });
+    // No modo teste a tela seguinte traz o botão de abrir sem pagar.
+    if (!test) void pay("pix", undefined, report.email, ["duo"]);
+  }
 
   async function check(refresh: boolean) {
     const opened = await game.current?.check(refresh).catch(() => false);
@@ -86,6 +130,7 @@ export default function LunaClient() {
     setWant(null); setOrder(null); setWaitingSince(0); setWaiting(null);
     const report = game.current?.report();
     if (report) confirmPendingPurchase(report.owned);
+    inviteDuo();
   }
   useEffect(() => {
     if (!waitingSince) return;
@@ -116,20 +161,20 @@ export default function LunaClient() {
 
   const report = game.current?.report();
   const peek = want?.includes("luna") && report?.box != null ? report.hook?.sample : null;
-  const items: Item[] = !want ? [] : want.includes("luna") && duo ? ["luna", "duo"] : want;
+  const items: Item[] = want ?? [];
   const total = report ? items.reduce((sum, id) => sum + report.prices[id], 0) : 0;
 
   /** Reabre a compra no Pix que já existe, sem contar como compra nova. */
   function resume(left: Waiting) {
     const report = game.current?.report();
     if (!report) return;
-    setWant(left.items); setDuo(left.items.includes("duo")); setEmail(report.email); setError("");
+    setWant(left.items); setEmail(report.email); setError("");
     void pay("pix", left, report.email);
   }
 
-  async function pay(method: "pix" | "card" | "redirect", left?: Waiting, known?: string) {
+  async function pay(method: "pix" | "card" | "redirect", left?: Waiting, known?: string, only?: Item[]) {
     if (busy) return;
-    const mail = (known ?? email).trim(), buying = left?.items ?? order?.items ?? items;
+    const mail = (known ?? email).trim(), buying = only ?? left?.items ?? order?.items ?? items;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setError("Confira o seu e-mail."); return; }
     setBusy(true); setError("");
     if (!left) trackScreen(10);
@@ -140,9 +185,9 @@ export default function LunaClient() {
       });
       const result = await response.json() as Omit<Order, "card"> & { error?: string; approved?: boolean; checkoutUrl?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível iniciar a compra.");
-      const value = left?.amount ?? order?.amount ?? total / 100;
+      const value = left?.amount ?? order?.amount ?? result.amount ?? total / 100;
       rememberPendingPurchase(result.orderId, value, buying);
-      if (!order && !left) metaEvent("InitiateCheckout", { currency: "BRL", value, content_ids: items, content_type: "product" });
+      if (!order && !left) metaEvent("InitiateCheckout", { currency: "BRL", value, content_ids: buying, content_type: "product" });
       if (method === "redirect" && result.checkoutUrl) { window.location.href = result.checkoutUrl; return; }
       setWaitingSince(Date.now());
       if (result.approved) { await check(true); return; }
@@ -169,41 +214,65 @@ export default function LunaClient() {
       {waiting && !want ? (
         <div className="pixw"><span><b>Seu Pix está esperando</b>{brl(Math.round(waiting.amount * 100))}, é só terminar</span><button type="button" onClick={() => resume(waiting)}>Ver o código</button></div>
       ) : null}
-      <dialog id="buy" ref={dialog} onClose={() => { setWant(null); setOrder(null); }} aria-labelledby="buy-title">
-        {want && report && !order ? (
+      <dialog id="buy" ref={dialog} onClose={() => { setWant(null); setOrder(null); setInvite(false); }} aria-labelledby="buy-title" className={(want?.includes("luna") || invite) && !order ? "of10" : ""}>
+        {invite && report && !want ? (
           <>
-            <h2 id="buy-title" ref={title} tabIndex={-1}>{want.includes("luna") ? "Seu 2027 inteiro" : "Nós dois em 2027"}</h2>
-            {peek ? (
-              <section className="peek" aria-label="Exemplo do que vem no completo">
-                <p><b>Espie o capítulo {THEME[report.box ?? 0]}</b><span>Exemplo ilustrativo</span></p>
-                <div className="pkr" tabIndex={0}>
-                  <div><h3>Plano para {peek.month.toLowerCase()}</h3>{peek.weeks.map(([when, text]) => <p key={when}><b>{when}</b> {text}</p>)}<small>+ 2 semanas</small></div>
-                  <div><h3>Desafio de 7 dias</h3>{peek.tasks.map((text, k) => <p key={text}><b>{k + 1}</b> {text}</p>)}<small>+ 4 dias</small></div>
-                  <div><h3>Os dias fortes</h3>{peek.days.map(([day, text]) => <p key={day + text}><b>{day}</b> {text}</p>)}</div>
-                </div>
-                <small>É de outra data de nascimento. O seu sai com o seu céu, nos 10 temas.</small>
-              </section>
-            ) : null}
+            <div className="lu"><div className="owl" aria-hidden="true" dangerouslySetInnerHTML={{ __html: owl }} /><p>Pagamento confirmado, {report.name}! Seu 2027 está aberto.</p></div>
+            <div className="ofc">
+              <h2 id="buy-title" ref={title} tabIndex={-1}>E vocês dois em 2027?</h2>
+              <p className="sub">O <b>Nós dois</b> mostra você e quem você ama. É opcional.</p>
+              <DuoList />
+              <p className="once">Pagamento único, sem mensalidade</p>
+              <button className="ylw" type="button" disabled={busy} onClick={takeDuo}>Quero o Nós dois por {brl(report.prices.duo)}</button>
+              <button className="txt" type="button" onClick={() => setInvite(false)}>Agora não, ver meu 2027</button>
+            </div>
+          </>
+        ) : null}
+        {want?.includes("luna") && report && !order ? (
+          <>
+            <div className="lu"><div className="owl" aria-hidden="true" dangerouslySetInnerHTML={{ __html: owl }} /><p>{talk(report.name, from)}</p></div>
+            <div className="ofc">
+              <h2 id="buy-title" ref={title} tabIndex={-1}>Desbloqueie seu 2027 inteiro!</h2>
+              <p className="sub">Não precisa escolher só um tema. Leve os 10!</p>
+              <ul className="ten" aria-label="Os 10 temas que abrem juntos">
+                {THEMES.map(([name, color], i) => <li key={name} className={from.at === `t${i}` ? "me10" : ""} style={{ background: color }}>{name}</li>)}
+              </ul>
+              <ul className="ok3">
+                <li>10 temas com a sua leitura</li>
+                <li>Meses e datas em destaque para você</li>
+                <li>Planos por semana e desafios de 7 dias</li>
+              </ul>
+              {!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(report.email) || /e-mail/i.test(error) ? (
+                <label className="fld">Seu e-mail
+                  <input type="email" inputMode="email" autoComplete="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} />
+                </label>
+              ) : null}
+              <div className="payb">
+                {error ? <p className="bad" role="alert">{error}</p> : null}
+                {test ? <button className="txt" type="button" disabled={busy} onClick={openFree}>Abrir sem pagar (teste)</button> : null}
+                <p className="once">Pagamento único, sem mensalidade <b>{brl(total)}</b></p>
+                <button className="ylw" type="button" disabled={busy} onClick={() => pay("pix")}>{busy ? "Preparando o Pix..." : `Desbloquear tudo por ${brl(total)}`}</button>
+                <small>Pix pelo Mercado Pago. Abre assim que o pagamento confirma. Garantia de 7 dias.</small>
+              </div>
+              <button className="txt" type="button" disabled={busy} onClick={() => pay("card")}>Prefiro cartão</button>
+              {peek ? (
+                <details className="peek">
+                  <summary>Ver um exemplo do capítulo {THEMES[report.box ?? 0][0]}</summary>
+                  <p><span>Exemplo ilustrativo, de outra data de nascimento</span></p>
+                  <h3>Plano para {peek.month.toLowerCase()}</h3>{peek.weeks.map(([when, text]) => <p key={when}><b>{when}</b> {text}</p>)}
+                  <h3>Desafio de 7 dias</h3>{peek.tasks.map((text, k) => <p key={text}><b>{k + 1}</b> {text}</p>)}
+                </details>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+        {want && !want.includes("luna") && report && !order ? (
+          <>
+            <h2 id="buy-title" ref={title} tabIndex={-1}>Nós dois em 2027</h2>
             <label className="fld">Seu e-mail
               <input type="email" inputMode="email" autoComplete="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} />
             </label>
-            {want.includes("luna") ? (
-              <section className={duo ? "duo in" : "duo"} aria-labelledby="duo-title">
-                <h3 id="duo-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={HEART} /></svg>E o amor, combina?</h3>
-                <p>Leve junto o <b>Nós dois</b> e veja você e quem você ama em 2027:</p>
-                <ul>
-                  <li><b>A química</b> e o jeito de amar de cada um</li>
-                  <li><b>Onde pega</b> e o que a pessoa precisa ouvir</li>
-                  <li><b>Os 3 melhores meses</b> e as datas para marcar</li>
-                  <li><b>Uma mensagem pronta</b> para mandar hoje</li>
-                </ul>
-                <button type="button" className="add" aria-pressed={duo} onClick={() => setDuo(!duo)}>{duo ? "✓ Nós dois incluído" : `Quero junto por + ${brl(report.prices.duo)}`}</button>
-                <small>{duo ? "Mudou de ideia? Toque de novo para tirar." : "É opcional. Você só precisa da data de nascimento da pessoa."}</small>
-              </section>
-            ) : null}
-            <ul>
-              {items.map((id) => <li className="ln" key={id}><span>{id === "luna" ? "2027 completo" : "Nós dois"}</span><span>{brl(report.prices[id])}</span></li>)}
-            </ul>
+            <ul><li className="ln"><span>Nós dois</span><span>{brl(report.prices.duo)}</span></li></ul>
             <div className="payb">
               {error ? <p className="bad" role="alert">{error}</p> : null}
               {test ? <button className="go" type="button" disabled={busy} onClick={openFree}>Abrir sem pagar (teste)</button> : null}
@@ -213,12 +282,6 @@ export default function LunaClient() {
               </button>
             </div>
             <button className="txt" type="button" disabled={busy} onClick={() => pay("card")}>Prefiro cartão</button>
-            <ul className="safe">
-              <li><b>Mercado Pago</b> cuida do pagamento</li>
-              <li><b>Abre na hora,</b> aqui mesmo, sem cadastro</li>
-              <li><b>7 dias de garantia:</b> não gostou, devolvemos</li>
-              <li><b>Pagamento único,</b> sem assinatura</li>
-            </ul>
           </>
         ) : null}
         {order ? (
@@ -233,7 +296,7 @@ export default function LunaClient() {
             />
           </>
         ) : null}
-        <button className="txt" type="button" onClick={() => setWant(null)}>Voltar</button>
+        {invite ? null : <button className="txt" type="button" onClick={() => setWant(null)}>Voltar</button>}
       </dialog>
     </>
   );

@@ -6,7 +6,7 @@ type Bucket = { visits: number; made: number; read: number; opened: number; chec
 type Row = Bucket & { label: string; hint?: string };
 type Group = { label: string; made: number; checkouts: number; sales: number };
 export type LunaData = {
-  days: number; totals: Bucket; screens: Array<{ label: string; total: number }>; withDuo: number;
+  days: number; totals: Bucket; screens: Array<{ label: string; total: number }>; origins: Array<{ label: string; total: number }>; withDuo: number;
   returning: { made: number; checkouts: number; sales: number }; invite: number;
   refunds: { count: number; value: number };
   byAd: Row[]; bySource: Row[]; byDay: Row[]; boxes: Group[]; words: Group[]; ages: Group[]; sexes: Group[]; states: Group[];
@@ -124,6 +124,14 @@ export default function LunaView({ data, onInvite }: { data: LunaData; onInvite:
       <h2>Tela por tela: onde param</h2>
       <p className="pn-note">Cada aparelho conta uma vez por tela. O modo teste não entra.</p>
       <Screens rows={data.screens} />
+
+      <h2>Por onde abrem a oferta</h2>
+      {data.origins.length ? (
+        <div className="pn-table-wrap"><table className="pn-table pn-fit">
+          <thead><tr><th>Onde tocaram</th><th>Vezes</th></tr></thead>
+          <tbody>{data.origins.map((o) => <tr key={o.label}><td>{o.label}<div aria-hidden="true" className="pn-bar" style={{ width: `${(o.total / data.origins[0].total) * 100}%` }} /></td><td>{o.total}</td></tr>)}</tbody>
+        </table></div>
+      ) : <p className="pn-empty">Começa a contar com a oferta dos 10 temas.</p>}
 
       <div className="pn-two">
         <section><h2>Tema que escolhem na caixa grátis</h2><Groups first="Tema" rows={data.boxes} /></section>
