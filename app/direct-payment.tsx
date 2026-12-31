@@ -50,6 +50,8 @@ type Props = {
   onApproved: () => void;
   onPix: (pix: PixInfo) => void;
   onFallback: () => void;
+  /** Confere na hora se o pagamento caiu (botão "Já paguei"). */
+  onCheck?: () => Promise<void>;
   /** Pix direto: gera o código na hora, sem passar pelo formulário. */
   autoPix?: boolean;
   /** Pix que já veio pronto junto com o pedido (mostra o QR Code na hora). */
@@ -67,13 +69,14 @@ const LIGHT = {
   formBackgroundColor: "#ffffff", inputBackgroundColor: "#ffffff", textPrimaryColor: "#3a0a32", textSecondaryColor: "#6b4a63", outlinePrimaryColor: "#f3c6d8",
 };
 
-export function DirectPayment({ publicKey, amount, email, orderId, reportToken, onApproved, onPix, onFallback, autoPix, initialPix, light }: Props) {
+export function DirectPayment({ publicKey, amount, email, orderId, reportToken, onApproved, onPix, onFallback, onCheck, autoPix, initialPix, light }: Props) {
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [pix, setPix] = useState<PixInfo | null>(initialPix?.code ? initialPix : null);
   const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState("");
   // "pix": gera o Pix direto (1 toque). "brick": formulário do Mercado Pago (cartão).
   const [view, setView] = useState<"pix" | "brick">(autoPix ? "pix" : "brick");
   const controller = useRef<BrickController | null>(null);
@@ -221,28 +224,33 @@ export function DirectPayment({ publicKey, amount, email, orderId, reportToken, 
       area.remove();
     }
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 2500);
+    window.setTimeout(() => setCopied(false), 12000);
   }
 
   if (pix?.code) {
     return (
       <div className="dp-pix" ref={pixBox}>
-        <h3>Pague com Pix</h3>
-        <ol>
-          <li>Toque em <strong>Copiar código Pix</strong>.</li>
-          <li>Abra o app do seu banco → Pix → <strong>Pix Copia e Cola</strong>.</li>
-          <li>Cole e confirme. Pronto: aqui libera sozinho em segundos.</li>
-        </ol>
-        <p className="dp-receiver">
-          <span aria-hidden="true">🔒</span>
-          <span>No app do banco, o recebedor aparece como <b>ATAIDE DE AZEVEDO NETTO</b>, o responsável pelo AstroIA, com pagamento processado pelo Mercado Pago. Pode pagar tranquilo: o seu conteúdo libera aqui na hora.</span>
-        </p>
+        <h3>Falta só pagar {amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</h3>
         <button className="checkout-primary dp-copy" onClick={copyPix} type="button">
-          {copied ? "✓ Código copiado!" : "Copiar código Pix"}
+          {copied ? "✓ Copiado! Abra o app do banco" : "Copiar código Pix"}
         </button>
-        {pix.image ? <img alt="QR Code do Pix" className="dp-qr" src={`data:image/png;base64,${pix.image}`} /> : null}
-        <p className="dp-hint">No computador? Aponte a câmera do celular para o QR Code no app do banco.</p>
-        <p className="dp-wait"><span className="dp-dot" aria-hidden="true" /> Esperando o pagamento… o código vale por 30 minutos.</p>
+        <ol className="dp-steps">
+          <li><b>Copie</b> o código no botão acima</li>
+          <li>No app do seu banco, abra <b>Pix</b> e toque em <b>Pix Copia e Cola</b></li>
+          <li><b>Cole,</b> confira e confirme</li>
+        </ol>
+        <div className="dp-bank">
+          <b>O que o seu banco vai mostrar</b>
+          <dl>
+            <dt>Valor</dt><dd>{amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd>
+            <dt>Para</dt><dd>ATAIDE DE AZEVEDO NETTO</dd>
+          </dl>
+          <small>É o responsável pelo meuastroia.com.br. O Pix é gerado pelo Mercado Pago, e você tem 7 dias de garantia.</small>
+        </div>
+        <p className="dp-wait" role="status"><span className="dp-dot" aria-hidden="true" /> {asking || "Pagou, abre aqui sozinho em segundos."}</p>
+        {onCheck ? <button className="dp-paid" type="button" disabled={asking === "Conferindo..."} onClick={async () => { setAsking("Conferindo..."); await onCheck(); setAsking("Ainda não caiu. Pode levar alguns segundos."); }}>Já paguei</button> : null}
+        <p className="dp-hint">O código vale por 24 horas. Se precisar sair, volte por este aparelho e continue daqui.</p>
+        {pix.image ? <details className="dp-more" open={typeof window !== "undefined" && window.innerWidth > 820}><summary>Pagar com outro celular (QR Code)</summary><img alt="QR Code do Pix" className="dp-qr" src={`data:image/png;base64,${pix.image}`} /></details> : null}
         <button className="dp-alt" onClick={() => { setPix(null); setMessage(""); setView("brick"); }} type="button">Prefiro pagar com cartão</button>
       </div>
     );

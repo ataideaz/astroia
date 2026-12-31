@@ -7844,3 +7844,9 @@ body.has-buy-bar { padding-bottom: 96px; }
 }
 
 .dp-refused { display: grid; gap: 12px; text-align: center; }
+
+/* Pix: o que o banco mostra, já paguei e QR Code recolhido */
+.dp-bank { display: grid; gap: 8px; text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(158, 240, 176, .08); border: 1px solid rgba(158, 240, 176, .3); }
+.dp-bank dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.dp-bank dd { margin: 0; font-weight: 800; }
+.dp-more summary { cursor: pointer; padding: 10px 0; }

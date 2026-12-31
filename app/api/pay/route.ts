@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     await limitRequest(request, "pay", 20);
     const { payDirectOrder } = await import("../../../lib/mercado-pago");
     const result = await payDirectOrder(orderId, (body.formData ?? {}) as Parameters<typeof payDirectOrder>[1]);
-    if (result.pix) {
+    if (result.pix && !("reused" in result)) {
       const { recordSiteEvent } = await import("../../../lib/site-events");
       const { cleanAttribution } = await import("../../../lib/attribution");
       const { env } = await import("cloudflare:workers");

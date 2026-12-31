@@ -105,7 +105,7 @@ export type StoredCompat = {
   updatedAt: number;
 };
 
-type OrderRow = { order_id: string; items: string; checkout_url: string | null; created_at: number; status: string | null };
+type OrderRow = { order_id: string; items: string; checkout_url: string | null; created_at: number; status: string | null; provider_status?: string | null; amount_cents?: number | null };
 
 const OPEN_STATUSES = new Set(["creating", "pending", "in_process", "in_mediation", "authorized"]);
 
@@ -119,7 +119,7 @@ export async function reportRow(token: unknown) {
   const row = await db.prepare("SELECT request_json, analysis_json, order_id, checkout_url, compat_json FROM guest_reports WHERE token_hash = ?")
     .bind(tokenHash).first<{ request_json: string; analysis_json: string; order_id: string | null; checkout_url: string | null; compat_json: string | null }>();
   if (!row) throw new Error("Relatório não encontrado. Confira o link privado.");
-  const linked = await db.prepare(`SELECT ro.order_id, ro.items, ro.checkout_url, ro.created_at, po.status
+  const linked = await db.prepare(`SELECT ro.order_id, ro.items, ro.checkout_url, ro.created_at, po.status, po.provider_status, po.amount_cents
     FROM report_orders ro LEFT JOIN payment_orders po ON po.id = ro.order_id
     WHERE ro.token_hash = ? ORDER BY ro.created_at DESC LIMIT 20`).bind(tokenHash).all<OrderRow>();
   const orders = [...linked.results];

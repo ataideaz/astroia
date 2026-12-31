@@ -77,6 +77,8 @@ export async function createLuna(input: { key?: unknown; name?: unknown; email: 
   return { token, created: true };
 }
 
+const waitingPix = (order?: { items: string; amount_cents?: number | null }) => (order ? { items: parseItems(order.items), amount: (order.amount_cents ?? 0) / 100 } : null);
+
 export async function getLuna(token: unknown) {
   const { row, orders, tokenHash } = await reportRow(token);
   const record = JSON.parse(row.analysis_json) as LunaRecord;
@@ -86,13 +88,15 @@ export async function getLuna(token: unknown) {
   if (record.test?.luna) owned.add("luna");
   if (record.test?.duo) owned.add("duo");
   const luna = owned.has("luna"), duo = luna && owned.has("duo");
-  return { record, tokenHash, email: String(JSON.parse(row.request_json).email ?? ""), owned: { luna, duo }, pendingOrderIds: orders.filter((o) => isOpenStatus(o.status)).map((o) => o.order_id).slice(0, 3) };
+  return { record, tokenHash, email: String(JSON.parse(row.request_json).email ?? ""), owned: { luna, duo }, pendingOrderIds: orders.filter((o) => isOpenStatus(o.status)).map((o) => o.order_id).slice(0, 3),
+    // Pix gerado e ainda não pago (vale 24 horas): quem volta ao site continua dele.
+    waiting: waitingPix(orders.find((o) => o.status === "pending" && o.provider_status === "pending" && o.checkout_url === "direct" && Date.now() - o.created_at < 24 * 3600000 && parseItems(o.items).every((id) => (id === "luna" || id === "duo") && !owned.has(id)))) };
 }
 
 /** O que o navegador recebe: textos pagos só entram aqui com o pagamento aprovado. */
-export function publicLuna({ record, owned, email }: Awaited<ReturnType<typeof getLuna>>) {
+export function publicLuna({ record, owned, email, waiting }: Awaited<ReturnType<typeof getLuna>>) {
   return {
-    ...lunaFree(record), owned, email,
+    ...lunaFree(record), owned, email, waiting,
     prices: { luna: productPrice("luna"), duo: productPrice("duo") },
     full: owned.luna ? lunaFull(record) : null,
     duo: owned.duo && record.duo ? { name: record.duo.name, mate: record.duo.mate, sign: signOf(record.duo.birthDate), view: duoReady(record.duo) ? lunaDuo(record, record.duo) : null, left: Math.max(0, DUO_SAVES - record.duo.saves) } : null,

@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     let paid: Awaited<ReturnType<typeof mp.payDirectOrder>> | null = null;
     if (body.pix === true) {
       try { paid = await mp.payDirectOrder(orderId, { payment_method_id: "pix", payer: { email } }); } catch { paid = null; }
-      if (paid?.pix) await recordSiteEvent("pix", attribution);
+      if (paid?.pix && !("reused" in paid)) await recordSiteEvent("pix", attribution);
     }
     return Response.json({ orderId, items, email, amount: amount / 100, publicKey: mp.mercadoPagoPublicKey(), approved: paid?.approved ?? false, pix: paid?.pix ?? null }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

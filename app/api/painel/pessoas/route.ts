@@ -32,8 +32,9 @@ function payStep(raw: string | null): { step: string; at: number; items: string 
   if (!raw) return null;
   const o = JSON.parse(raw) as { status: string; provider: string | null; paid_id: number; at: number; items: string };
   const s = o.paid_id ? o.provider || o.status : o.provider;
-  // O Pix vale 30 minutos; a folga cobre o aviso do Mercado Pago que chega depois.
-  const step = s === "pending" ? (Date.now() - o.at > 31 * 60000 ? "pix_expired" : "pix_open")
+  // O Pix vale 24 horas (até 31/12/2026 valia 30 minutos); a folga cobre o aviso do Mercado Pago que chega depois.
+  const life = o.at > Date.parse("2026-12-31T12:00:00Z") ? 24 * 3600000 : 30 * 60000;
+  const step = s === "pending" ? (Date.now() - o.at > life + 60000 ? "pix_expired" : "pix_open")
     : s === "cancelled" || s === "expired" ? "pix_expired"
     : s === "rejected" ? "card_refused"
     : s === "in_process" || s === "in_mediation" || s === "authorized" ? "reviewing"

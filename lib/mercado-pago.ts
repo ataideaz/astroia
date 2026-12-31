@@ -20,6 +20,9 @@ type MercadoPagoPayment = {
   transaction_amount?: number;
   currency_id?: string;
   external_reference?: string;
+  payment_method_id?: string;
+  date_of_expiration?: string;
+  point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string } };
 };
 
 const MERCADO_PAGO_API = "https://api.mercadopago.com";
@@ -348,6 +351,9 @@ export function rejectionMessage(detail?: string) {
   return (detail && REJECTION_TEXT[detail]) || "O pagamento não foi aprovado. Tente outro cartão ou pague com Pix.";
 }
 
+/** Quanto tempo o Pix vale. O texto da tela (direct-payment.tsx) e o painel seguem este número. */
+const PIX_HOURS = 24;
+
 /** Envia ao Mercado Pago o pagamento preenchido no site, sempre com o valor do servidor. */
 export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormData) {
   const orderId = cleanText(orderIdInput, 80);
@@ -361,6 +367,15 @@ export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormD
   const isPix = method === "pix";
   const cardToken = cleanText(formData.token, 200);
   if (!isPix && !cardToken) throw new Error("Confira os dados do cartão.");
+
+  // Já existe um Pix deste pedido ainda valendo: mostra o mesmo código, sem criar outro.
+  if (isPix && order.provider_payment_id && order.provider_status === "pending") {
+    const old = await getPayment(order.provider_payment_id).catch(() => null), data = old?.point_of_interaction?.transaction_data;
+    if (old?.status === "approved") return { ...(await applyPaymentToOrder(order, old)), message: "", pix: null };
+    if (old?.status === "pending" && old.payment_method_id === "pix" && old.external_reference === orderId && Math.round(Number(old.transaction_amount) * 100) === order.amount_cents && data?.qr_code && Date.parse(old.date_of_expiration ?? "") > Date.now() + 10 * 60000) {
+      return { orderId, status: "pending", approved: false, message: "", reused: true, pix: { code: data.qr_code, image: data.qr_code_base64 || "", url: data.ticket_url || "" } };
+    }
+  }
 
   const stored = await env.DB.prepare("SELECT customer_email, person_name FROM payment_orders WHERE id = ?")
     .bind(orderId).first<{ customer_email: string | null; person_name: string | null }>();
@@ -400,24 +415,29 @@ export async function payDirectOrder(orderIdInput: unknown, formData: BrickFormD
         id, title: PRODUCTS[id]?.title || id, category_id: "services", quantity: 1, unit_price: cents / 100,
       })),
     },
-    ...(isPix ? { date_of_expiration: new Date(Date.now() + 30 * 60000).toISOString().replace("Z", "-00:00") } : {}),
+    ...(isPix ? { date_of_expiration: new Date(Date.now() + PIX_HOURS * 3600000).toISOString().replace("Z", "-00:00") } : {}),
   };
 
-  const response = await fetch(`${MERCADO_PAGO_API}/v1/payments`, {
+  const send = (data: unknown, again = "") => fetch(`${MERCADO_PAGO_API}/v1/payments`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${getAccessToken()}`,
       "Content-Type": "application/json",
       ...(/^[\w.:+/=-]{8,400}$/.test(deviceId) ? { "X-meli-session-id": deviceId } : {}),
       // Mesmo cartão (token) ou mesmo Pix do mesmo pedido: nunca cobra duas vezes.
-      "X-Idempotency-Key": `${orderId}:${isPix ? `pix${Math.floor(Date.now() / 1800000)}` : cardToken.slice(-40)}`,
+      "X-Idempotency-Key": `${orderId}:${isPix ? `pix${Math.floor(Date.now() / 1800000)}` : cardToken.slice(-40)}${again}`,
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(data),
   });
-  const payment = (await response.json().catch(() => ({}))) as MercadoPagoPayment & {
-    message?: string;
-    point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string } };
-  };
+  let response = await send(body);
+  let payment = (await response.json().catch(() => ({}))) as MercadoPagoPayment;
+  // O Mercado Pago às vezes não aceita o e-mail da pessoa (erro de digitação, por exemplo). O Pix não depende dele:
+  // tenta mais uma vez com o e-mail do site. Só quando a resposta foi uma recusa clara (4xx), para nunca duplicar.
+  if (isPix && !payment.id && response.status >= 400 && response.status < 500 && response.status !== 429) {
+    console.warn("MP pix, 1a tentativa", response.status, JSON.stringify(payment).slice(0, 300));
+    response = await send({ ...body, payer: { email: "contato@meuastroia.com.br" } }, ":b");
+    payment = (await response.json().catch(() => ({}))) as MercadoPagoPayment;
+  }
   if (!response.ok || !payment.id) {
     console.warn("MP /v1/payments", response.status, JSON.stringify(payment).slice(0, 400));
     // Fica no pedido para o painel mostrar que a falha foi na hora de gerar (o status do pedido não muda).

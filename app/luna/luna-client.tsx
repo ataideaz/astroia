@@ -8,7 +8,8 @@ import { MARKUP } from "./markup";
 import "./luna.css";
 
 type Item = "luna" | "duo";
-type Report = { email: string; owned: Record<Item, boolean>; prices: Record<Item, number> };
+type Waiting = { items: Item[]; amount: number };
+type Report = { email: string; owned: Record<Item, boolean>; prices: Record<Item, number>; waiting?: Waiting | null };
 type Game = { token: () => string; report: () => Report; check: (refresh: boolean) => Promise<boolean>; free: (items: Item[]) => Promise<unknown> };
 type Order = { orderId: string; items: Item[]; email: string; amount: number; publicKey: string; pix: PixInfo | null; card: boolean };
 
@@ -27,6 +28,9 @@ export default function LunaClient() {
   const [want, setWant] = useState<Item[] | null>(null);
   const [duo, setDuo] = useState(false);
   const [email, setEmail] = useState("");
+  // Pix gerado e não pago: a pessoa volta direto para o código.
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const resumed = useRef(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,8 +57,8 @@ export default function LunaClient() {
       hasOldMaps: () => stored("astroia-device-maps-v1").length > 4,
       attribution: currentAttribution,
       started: (token: string) => { setTrackingReport(token); metaEvent("Lead", { content_name: "luna-2027" }); },
-      opened: (token: string) => { setTrackingReport(token); window.setTimeout(owned, 0); },
-      reset: () => { setTrackingReport(""); setOrder(null); setWaitingSince(0); },
+      opened: (token: string) => { setTrackingReport(token); window.setTimeout(() => { owned(); const left = game.current?.report()?.waiting ?? null; setWaiting(left); if (left && !resumed.current) { resumed.current = true; resume(left); } }, 0); },
+      reset: () => { setWaiting(null); setTrackingReport(""); setOrder(null); setWaitingSince(0); },
       screen: trackScreen,
       seen: () => { trackScreen(8); trackFunnel("offer_view"); },
       buy: (items: Item[]) => {
@@ -77,7 +81,7 @@ export default function LunaClient() {
     const opened = await game.current?.check(refresh).catch(() => false);
     if (!opened) return;
     trackScreen(11);
-    setWant(null); setOrder(null); setWaitingSince(0);
+    setWant(null); setOrder(null); setWaitingSince(0); setWaiting(null);
     const report = game.current?.report();
     if (report) confirmPendingPurchase(report.owned);
   }
@@ -112,24 +116,34 @@ export default function LunaClient() {
   const items: Item[] = !want ? [] : want.includes("luna") && duo ? ["luna", "duo"] : want;
   const total = report ? items.reduce((sum, id) => sum + report.prices[id], 0) : 0;
 
-  async function pay(method: "pix" | "card" | "redirect") {
+  /** Reabre a compra no Pix que já existe, sem contar como compra nova. */
+  function resume(left: Waiting) {
+    const report = game.current?.report();
+    if (!report) return;
+    setWant(left.items); setDuo(left.items.includes("duo")); setEmail(report.email); setError("");
+    void pay("pix", left, report.email);
+  }
+
+  async function pay(method: "pix" | "card" | "redirect", left?: Waiting, known?: string) {
     if (busy) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setError("Confira o seu e-mail."); return; }
+    const mail = (known ?? email).trim(), buying = left?.items ?? order?.items ?? items;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setError("Confira o seu e-mail."); return; }
     setBusy(true); setError("");
-    trackScreen(10);
+    if (!left) trackScreen(10);
     try {
       const response = await fetch("/api/luna/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: game.current?.token(), items: order?.items ?? items, email: email.trim(), attribution: currentAttribution(), ad: adSignals(), pix: method === "pix", mode: method === "redirect" ? "redirect" : undefined }),
+        body: JSON.stringify({ token: game.current?.token(), items: buying, email: mail, attribution: currentAttribution(), ad: adSignals(), pix: method === "pix", mode: method === "redirect" ? "redirect" : undefined }),
       });
       const result = await response.json() as Omit<Order, "card"> & { error?: string; approved?: boolean; checkoutUrl?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível iniciar a compra.");
-      const value = order?.amount ?? total / 100;
-      rememberPendingPurchase(result.orderId, value, order?.items ?? items);
-      if (!order) metaEvent("InitiateCheckout", { currency: "BRL", value, content_ids: items, content_type: "product" });
+      const value = left?.amount ?? order?.amount ?? total / 100;
+      rememberPendingPurchase(result.orderId, value, buying);
+      if (!order && !left) metaEvent("InitiateCheckout", { currency: "BRL", value, content_ids: items, content_type: "product" });
       if (method === "redirect" && result.checkoutUrl) { window.location.href = result.checkoutUrl; return; }
       setWaitingSince(Date.now());
       if (result.approved) { await check(true); return; }
+      if (result.pix) setWaiting({ items: result.items, amount: result.amount });
       setOrder({ ...result, card: method === "card" });
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Não foi possível iniciar a compra.");
@@ -149,6 +163,9 @@ export default function LunaClient() {
         <a href="mailto:contato@meuastroia.com.br">Fale com a gente</a>
         <p>Astrologia para diversão e autoconhecimento. Não prevê o futuro.</p>
       </footer>
+      {waiting && !want ? (
+        <div className="pixw"><span><b>Seu Pix está esperando</b>{brl(Math.round(waiting.amount * 100))}, é só terminar</span><button type="button" onClick={() => resume(waiting)}>Ver o código</button></div>
+      ) : null}
       <dialog id="buy" ref={dialog} onClose={() => { setWant(null); setOrder(null); }} aria-labelledby="buy-title">
         {want && report && !order ? (
           <>
@@ -198,7 +215,7 @@ export default function LunaClient() {
               key={order.orderId}
               publicKey={order.publicKey} amount={order.amount} email={order.email} orderId={order.orderId}
               reportToken={game.current?.token() ?? ""} autoPix={!order.card} initialPix={order.pix}
-              onApproved={() => void check(true)} onPix={() => setWaitingSince(Date.now())} onFallback={() => void pay("redirect")}
+              onApproved={() => void check(true)} onCheck={() => check(true)} onPix={(info) => { setWaitingSince(Date.now()); if (info.code) setWaiting({ items: order.items, amount: order.amount }); }} onFallback={() => void pay("redirect")}
             />
           </>
         ) : null}
