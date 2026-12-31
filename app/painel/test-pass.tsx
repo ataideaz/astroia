@@ -6,6 +6,7 @@ import { useState } from "react";
 export default function TestPass({ adminKey }: { adminKey: string }) {
   const [link, setLink] = useState("");
   const [note, setNote] = useState("");
+  const gift = link.replace("/?modo=teste#", "/presente#");
   async function call(cancel: boolean) {
     setNote("");
     try {
@@ -19,10 +20,12 @@ export default function TestPass({ adminKey }: { adminKey: string }) {
   return (
     <section>
       <div className="pn-tools">
-        <b>Abrir a Luna sem pagar</b>
+        <b>Testar sem pagar (Luna e presente)</b>
         <button className="pn-link" onClick={() => void call(false)} type="button">Criar link de teste</button>
         {link ? <a className="pn-link" href={link} rel="noreferrer" target="_blank">Abrir aqui</a> : null}
         {link ? <button className="pn-link" onClick={() => void navigator.clipboard.writeText(link).then(() => setNote("Link copiado. Abra no celular.")).catch(() => setNote("Não consegui copiar. Segure o dedo em Abrir aqui e copie o link."))} type="button">Copiar para o celular</button> : null}
+        {link ? <a className="pn-link" href={gift} rel="noreferrer" target="_blank">Abrir o presente de casal</a> : null}
+        {link ? <button className="pn-link" onClick={() => void navigator.clipboard.writeText(gift).then(() => setNote("Link do presente copiado. Abra no celular.")).catch(() => setNote("Não consegui copiar. Segure o dedo em Abrir o presente de casal e copie o link."))} type="button">Copiar o presente</button> : null}
         <button className="pn-link pn-muted" onClick={() => void call(true)} type="button">Cancelar links</button>
       </div>
       {note ? <p className="pn-note">{note}</p> : null}
