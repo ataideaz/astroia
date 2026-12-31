@@ -8,8 +8,9 @@ import { MARKUP } from "./markup";
 import "./luna.css";
 
 type Item = "luna" | "duo";
+type Sample = { month: string; days: string[][]; weeks: string[][]; tasks: string[] };
 type Waiting = { items: Item[]; amount: number };
-type Report = { email: string; owned: Record<Item, boolean>; prices: Record<Item, number>; waiting?: Waiting | null };
+type Report = { email: string; owned: Record<Item, boolean>; prices: Record<Item, number>; waiting?: Waiting | null; box?: number | null; hook?: { sample?: Sample | null } | null };
 type Game = { token: () => string; report: () => Report; check: (refresh: boolean) => Promise<boolean>; free: (items: Item[]) => Promise<unknown> };
 type Order = { orderId: string; items: Item[]; email: string; amount: number; publicKey: string; pix: PixInfo | null; card: boolean };
 
@@ -17,6 +18,7 @@ type Order = { orderId: string; items: Item[]; email: string; amount: number; pu
 const HTML = { __html: MARKUP };
 
 const HEART = "M12 21C5 15 2 11.500 2 8a5.200 5.200 0 0 1 10-2 5.200 5.200 0 0 1 10 2c0 3.500-3 7-10 13z";
+const THEME = ["Amor", "Dinheiro", "Carreira", "Projetos", "Família", "Virada", "Bem-estar", "Viagens", "Estudos", "Sorte"];
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const EMAIL_KEY = "astroia-email";
 const stored = (key: string) => { try { return window.localStorage.getItem(key) || ""; } catch { return ""; } };
@@ -113,6 +115,7 @@ export default function LunaClient() {
   }
 
   const report = game.current?.report();
+  const peek = want?.includes("luna") && report?.box != null ? report.hook?.sample : null;
   const items: Item[] = !want ? [] : want.includes("luna") && duo ? ["luna", "duo"] : want;
   const total = report ? items.reduce((sum, id) => sum + report.prices[id], 0) : 0;
 
@@ -170,6 +173,17 @@ export default function LunaClient() {
         {want && report && !order ? (
           <>
             <h2 id="buy-title" ref={title} tabIndex={-1}>{want.includes("luna") ? "Seu 2027 inteiro" : "Nós dois em 2027"}</h2>
+            {peek ? (
+              <section className="peek" aria-label="Exemplo do que vem no completo">
+                <p><b>Espie o capítulo {THEME[report.box ?? 0]}</b><span>Exemplo ilustrativo</span></p>
+                <div className="pkr" tabIndex={0}>
+                  <div><h3>Plano para {peek.month.toLowerCase()}</h3>{peek.weeks.map(([when, text]) => <p key={when}><b>{when}</b> {text}</p>)}<small>+ 2 semanas</small></div>
+                  <div><h3>Desafio de 7 dias</h3>{peek.tasks.map((text, k) => <p key={text}><b>{k + 1}</b> {text}</p>)}<small>+ 4 dias</small></div>
+                  <div><h3>Os dias fortes</h3>{peek.days.map(([day, text]) => <p key={day + text}><b>{day}</b> {text}</p>)}</div>
+                </div>
+                <small>É de outra data de nascimento. O seu sai com o seu céu, nos 10 temas.</small>
+              </section>
+            ) : null}
             <label className="fld">Seu e-mail
               <input type="email" inputMode="email" autoComplete="email" maxLength={180} value={email} onChange={(event) => setEmail(event.target.value)} />
             </label>

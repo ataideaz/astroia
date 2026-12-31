@@ -213,11 +213,25 @@ const CHAPTER: Chapter[] = CHAPTER_1.map((one, i) => {
 /** Começo de uma frase paga, cortada bem antes da resposta. */
 const taste = (text: string) => { const words = text.split(" "); return `${words.slice(0, Math.min(4, Math.max(2, Math.floor(words.length / 2)))).join(" ").replace(/[,.:;]$/, "")}...`; };
 
+/** Pessoas inventadas, só para a amostra da tela de compra. O sorteio delas não muda, então fica guardado. */
+const SAMPLES: LunaPerson[] = [{ birthDate: "1987-11-03", picks: [2, 5, 7], card: 6 }, { birthDate: "1994-02-20", picks: [0, 3, 6], card: 1 }].map((x) => ({ kind: "luna", name: "Exemplo", box: null, duo: null, ...x }) as LunaRecord);
+const samples = new Map<number, ReturnType<typeof boxesOf>["boxes"]>();
+/** Um pedaço real do capítulo pago, de outra data de nascimento e sem nenhuma frase do resultado da própria pessoa. */
+function sampleOf(index: number, own: { weeks: string[][]; tasks: string[] }) {
+  const mine = new Set([...own.weeks.map((x) => x[1]), ...own.tasks]);
+  for (let k = 0; k < SAMPLES.length; k++) {
+    if (!samples.has(k)) samples.set(k, boxesOf(SAMPLES[k]).boxes);
+    const peek = samples.get(k)![index].peek, weeks = peek.weeks.filter((x) => !mine.has(x[1])).slice(0, 2), tasks = peek.tasks.filter((x) => !mine.has(x)).slice(0, 3);
+    if (weeks.length === 2 && tasks.length === 3) return { month: peek.month, days: peek.days, weeks, tasks };
+  }
+  return null;
+}
+
 /** O que ainda está fechado no tema grátis: números reais e começos de frase. Só isso vai para o navegador. */
 function hookOf(record: LunaRecord, index: number) {
   const box = boxesOf(record).boxes[index], best = MONTHS.indexOf(box.month);
   return {
-    days: box.keyDays.length, here: box.keyDays.filter((m) => m === best).length,
+    days: box.keyDays.length, here: box.keyDays.filter((m) => m === best).length, sample: sampleOf(index, box.peek),
     more: THEME_MORE[index].map(([title], k) => [title, taste(box.more[k])]),
   };
 }
@@ -259,10 +273,12 @@ function boxesOf(record: LunaPerson) {
     // O dia que mais pesa em cada mês forte, sem repetir os que já estão na lista.
     const skyOf = (m: number) => { const x = touches.filter((t) => t.month === m && !strong.includes(t)).sort((a, b) => b.power - a.power)[0]; return x ? ` <span class="dsky">Dia ${x.day}: ${skyText(x).replace(/^O /, "o ")}.</span>` : ""; };
     const path = `<h3>Os 3 meses fortes ${BOX_OF[i]}</h3><div class="pk">${peaks.map((m, k) => `<p><b>${MONTHS[m]}, ${roles[k][0]}</b>${draw(roles[k][1], `peak${i}-${k}`)}${skyOf(m)}</p>`).join("")}</div><h3>${MONTHS[calm]}, o mês de ir com calma</h3><p>${draw(chapter.calm, `calm${i}`)}</p>`;
-    const plan = `<h3>O seu plano para ${best}</h3><ol class="pl4">${chapter.weeks.map((pool, k) => `<li><b>${k * 7 + 1} a ${k < 3 ? k * 7 + 7 : last}/${read.best + 1}</b><span>${draw(pool, `week${i}-${k}`)}</span></li>`).join("")}</ol>`;
+    const weeks = chapter.weeks.map((pool, k) => [`${k * 7 + 1} a ${k < 3 ? k * 7 + 7 : last}/${read.best + 1}`, draw(pool, `week${i}-${k}`)]);
+    const plan = `<h3>O seu plano para ${best}</h3><ol class="pl4">${weeks.map(([when4, text4]) => `<li><b>${when4}</b><span>${text4}</span></li>`).join("")}</ol>`;
     const days = chapter.days.map((text) => [hash(`${seed}|day${i}|${text}`), text] as const).sort((a, b) => a[0] - b[0]).slice(0, 7).map((x) => x[1]);
     const challenge = `<h3>Desafio de 7 dias ${BOX_OF[i]}</h3><p class="dn"></p><div class="wk ds">${days.map((text, k) => `<button type="button" data-d="${k}"><b>${k + 1}</b><span>${text}</span></button>`).join("")}</div>`;
     return {
+      peek: { month: MONTHS[read.best], days: [...strong].sort(byDate).slice(0, 3).map((x) => [`${x.day}/${x.month + 1}`, skyText(x)]), weeks, tasks: days },
       side: read.side, more: extra, keyDays: [...new Map(strong.map((x) => [`${x.day}/${x.month}`, x.month])).values()],
       name, text, month: MONTHS[read.best], read: { bars: read.bars, notes: read.notes, peak: read.peak, html: read.html },
       // Dias da pessoa em cada mês, para o gráfico.
